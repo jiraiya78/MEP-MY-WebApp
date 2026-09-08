@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Text Stripper — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>✂️ Gemini Text Stripper</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1.5rem;">
+      Paste Gemini clipboard text below. LaTeX and math formatting is stripped automatically into three output formats.
+    </p>
+
+    <section class="input-section">
+      <label class="label" for="input-text">Input</label>
+      <div class="btn-row">
+        <button type="button" class="btn btn--primary" id="btn-paste" title="Paste from clipboard and replace current text">
+          📋 Paste from Clipboard
+        </button>
+        <button type="button" class="btn btn--secondary" id="btn-clear">
+          Clear
+        </button>
+      </div>
+      <textarea
+        id="input-text"
+        class="textarea"
+        placeholder="Paste Gemini text here, or click the Paste button…&#10;&#10;Example: $12\text{ W/m}^2$ → 12W/m2"
+        spellcheck="false"
+      ></textarea>
+      <p class="hint">Tip: You can also press <kbd>Ctrl</kbd>+<kbd>V</kbd> directly in the field. Output updates live.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">
+        <span class="panel__title">
+          Basic Text
+          <span class="panel__badge">Notepad</span>
+        </span>
+        <button type="button" class="btn btn--copy" data-copy="basic">Copy</button>
+      </div>
+      <div id="output-basic" class="output-box output-box--empty" aria-live="polite">Output will appear here…</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">
+        <span class="panel__title">
+          Markdown
+          <span class="panel__badge panel__badge--md">MD</span>
+        </span>
+        <button type="button" class="btn btn--copy" data-copy="markdown">Copy</button>
+      </div>
+      <div id="output-markdown" class="output-box output-box--empty" aria-live="polite">Output will appear here…</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">
+        <span class="panel__title">
+          Rich Text
+          <span class="panel__badge panel__badge--rich">Word</span>
+        </span>
+        <button type="button" class="btn btn--copy" data-copy="rich">Copy</button>
+      </div>
+      <div id="output-rich" class="output-box output-box--empty" aria-live="polite">Output will appear here…</div>
+    </section>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="stripper.js"></script>
+  <script>
+    const inputEl = document.getElementById('input-text');
+    const outputs = {
+      basic: document.getElementById('output-basic'),
+      markdown: document.getElementById('output-markdown'),
+      rich: document.getElementById('output-rich'),
+    };
+    const toast = document.getElementById('toast');
+    let latest = { basic: '', markdown: '', rich: '' };
+    let toastTimer;
+
+    function showToast(message, isError = false) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.className = 'toast show' + (isError ? ' toast--error' : '');
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function setOutput(el, text) {
+      if (text) {
+        el.textContent = text;
+        el.classList.remove('output-box--empty');
+      } else {
+        el.textContent = 'Output will appear here…';
+        el.classList.add('output-box--empty');
+      }
+    }
+
+    function convert() {
+      const input = inputEl.value;
+      latest = GeminiStripper.convertAll(input);
+      setOutput(outputs.basic, latest.basic);
+      setOutput(outputs.markdown, latest.markdown);
+      setOutput(outputs.rich, latest.rich);
+    }
+
+    async function pasteFromClipboard() {
+      if (!navigator.clipboard?.readText) {
+        showToast('Clipboard API unavailable — use Ctrl+V or run via start.bat', true);
+        inputEl.focus();
+        return;
+      }
+      try {
+        const text = await navigator.clipboard.readText();
+        inputEl.value = text;
+        convert();
+        showToast('Pasted from clipboard');
+      } catch {
+        showToast('Could not read clipboard — check browser permissions', true);
+        inputEl.focus();
+      }
+    }
+
+    async function copyText(text, btn) {
+      if (!text) {
+        showToast('Nothing to copy', true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.classList.add('copied');
+        btn.textContent = 'Copied!';
+        showToast('Copied to clipboard');
+        setTimeout(() => {
+          btn.classList.remove('copied');
+          btn.textContent = 'Copy';
+        }, 1800);
+      } catch {
+        showToast('Copy failed — select text manually', true);
+      }
+    }
+
+    document.getElementById('btn-paste').addEventListener('click', pasteFromClipboard);
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      inputEl.value = '';
+      convert();
+      inputEl.focus();
+    });
+
+    inputEl.addEventListener('input', convert);
+    inputEl.addEventListener('paste', () => setTimeout(convert, 0));
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', () => copyText(latest[btn.dataset.copy], btn));
+    });
+
+    // Sample placeholder conversion on load for demo (optional - user didn't ask, skip)
+    convert();
+  </script>
+</body>
+</html>

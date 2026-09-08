@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breaker-Cable Coordination — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="coordination.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>🔗 Breaker-Cable Coordination</h1>
+  </header>
+
+  <main class="container bcc-page">
+    <div class="bcc-toolbar">
+      <p class="page-subtitle" style="margin-bottom: 0;">
+        Verify breaker trip curve clears before cable thermal damage limit — adiabatic withstand per BS 7671.
+      </p>
+      <button type="button" class="btn btn--primary" id="btn-export-pdf">Export PDF</button>
+    </div>
+
+    <div class="bcc-layout">
+      <form class="bcc-panel" id="bcc-form" onsubmit="return false;">
+        <div class="bcc-panel__title">Breaker</div>
+        <label class="bcc-field">
+          <span class="label">Rated current In (A)</span>
+          <input type="number" id="breaker-in" class="bcc-input" min="1" step="1" value="32" />
+        </label>
+        <label class="bcc-field">
+          <span class="label">Breaker type</span>
+          <select id="breaker-type" class="bcc-select"></select>
+        </label>
+        <label class="bcc-field">
+          <span class="label">OEM curve data</span>
+          <select id="oem-manufacturer" class="bcc-select"></select>
+          <p class="bcc-hint">Digitized Schneider iC60, ABB S200, or Siemens 5SY TCC.</p>
+        </label>
+        <label class="bcc-field">
+          <span class="label" style="display:flex;align-items:center;gap:0.5rem;">
+            <input type="checkbox" id="current-limiting" />
+            Current-limiting (downstream)
+          </span>
+        </label>
+
+        <div class="bcc-panel__title" style="margin-top:1rem;">Cable</div>
+        <label class="bcc-field">
+          <span class="label">Cable size (mm²)</span>
+          <select id="cable-size" class="bcc-select"></select>
+        </label>
+        <label class="bcc-field">
+          <span class="label">Cable insulation / k factor</span>
+          <select id="cable-material" class="bcc-select"></select>
+        </label>
+
+        <div class="bcc-panel__title" style="margin-top:1rem;">Fault</div>
+        <label class="bcc-field">
+          <span class="label">Prospective fault current If (kA)</span>
+          <input type="number" id="fault-ka" class="bcc-input" min="0" step="0.01" value="3" />
+          <p class="bcc-hint">Shown as vertical line on current axis.</p>
+        </label>
+
+        <p class="bcc-formula">Cable: t = (k × S / I)² · Pass if t_breaker(max) &lt; t_cable at If</p>
+      </form>
+
+      <section class="bcc-output">
+        <div class="status-banner" id="coordination-status">Enter values to analyse.</div>
+
+        <div class="bcc-results">
+          <div class="bcc-result__item">
+            <div class="bcc-result__label">Breaker trip (min)</div>
+            <div class="bcc-result__value" id="res-breaker-min">—</div>
+          </div>
+          <div class="bcc-result__item">
+            <div class="bcc-result__label">Breaker trip (max)</div>
+            <div class="bcc-result__value" id="res-breaker-max">—</div>
+          </div>
+          <div class="bcc-result__item">
+            <div class="bcc-result__label">Cable withstand</div>
+            <div class="bcc-result__value" id="res-cable-t">—</div>
+          </div>
+          <div class="bcc-result__item">
+            <div class="bcc-result__label">Margin</div>
+            <div class="bcc-result__value" id="res-margin">—</div>
+          </div>
+          <div class="bcc-result__item">
+            <div class="bcc-result__label">Curve overlaps</div>
+            <div class="bcc-result__value" id="res-overlaps">—</div>
+          </div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-panel__title">Time–current coordination (log–log)</div>
+          <div class="chart-wrap">
+            <div class="chart-size-float" role="toolbar" aria-label="Chart size">
+              <button type="button" class="chart-size-btn" data-chart-size="down" title="Smaller chart">−</button>
+              <span class="chart-size-label" id="chart-size-label">100%</span>
+              <button type="button" class="chart-size-btn" data-chart-size="up" title="Larger chart">+</button>
+            </div>
+            <canvas id="bcc-chart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script src="../breaker-discrimination/vendor/jspdf.umd.min.js"></script>
+  <script src="../breaker-discrimination/curves.js?v=2"></script>
+  <script src="cable.js"></script>
+  <script src="chart.js"></script>
+  <script src="coordination.js"></script>
+</body>
+</html>

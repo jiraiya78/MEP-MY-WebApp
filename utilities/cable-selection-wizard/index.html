@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cable Selection Wizard — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="wizard.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>🧙 Cable Selection Wizard</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1.25rem;">
+      Enter load details and cable type — get the 5 nearest suitable cable sizes with voltage drop.
+    </p>
+
+    <div class="wizard-layout">
+      <form class="wizard-form" id="wizard-form" onsubmit="return false;">
+        <section class="wizard-form__section">
+          <h2 class="wizard-form__heading">Load</h2>
+          <div class="form-row">
+            <label class="form-field">
+              <span class="label">Power (kW)</span>
+              <input type="number" id="load-kw" class="text-input" min="0" step="0.1" value="15" />
+            </label>
+            <label class="form-field">
+              <span class="label">Current (A)</span>
+              <input type="number" id="load-current" class="text-input" min="0" step="0.1" value="" />
+            </label>
+          </div>
+          <div class="form-row">
+            <label class="form-field">
+              <span class="label">Voltage (V)</span>
+              <input type="number" id="supply-voltage" class="text-input" min="0" step="1" value="400" />
+            </label>
+            <label class="form-field">
+              <span class="label">Power factor</span>
+              <input type="number" id="power-factor" class="text-input" min="0.1" max="1" step="0.01" value="0.85" />
+            </label>
+          </div>
+          <label class="form-field">
+            <span class="label">Safety factor (%)</span>
+            <input type="number" id="safety-factor" class="text-input" min="0" step="1" value="20" />
+            <p class="hint">Default 20% — design current = load × (1 + safety%)</p>
+          </label>
+        </section>
+
+        <section class="wizard-form__section">
+          <h2 class="wizard-form__heading">Installation</h2>
+          <label class="form-field">
+            <span class="label">Cable length / distance (m)</span>
+            <input type="number" id="cable-length" class="text-input" min="0" step="0.1" value="50" />
+          </label>
+          <label class="form-field">
+            <span class="label">Number of cable sets (parallel)</span>
+            <input type="number" id="cable-sets" class="text-input" min="1" step="1" value="1" />
+            <p class="hint">Load shared equally across parallel cables</p>
+          </label>
+          <div class="form-field">
+            <span class="label">Derating factors</span>
+            <div class="factor-list" id="factor-list"></div>
+          </div>
+        </section>
+
+        <section class="wizard-form__section">
+          <h2 class="wizard-form__heading">Cable type</h2>
+          <label class="form-field">
+            <span class="label">Insulation</span>
+            <select id="cable-insulation" class="form-select">
+              <option value="PVC/PVC">PVC / PVC</option>
+              <option value="XLPE/PVC">XLPE / PVC</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span class="label">Armor</span>
+            <select id="cable-armor" class="form-select">
+              <option value="non-armored">Non-armored</option>
+              <option value="armored">Armored</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span class="label">Cores</span>
+            <select id="cable-cores" class="form-select">
+              <option value="1">1-core</option>
+              <option value="2">2-core</option>
+              <option value="3" selected>3-core</option>
+              <option value="4">4-core</option>
+            </select>
+          </label>
+        </section>
+      </form>
+
+      <section class="wizard-results">
+        <h2 class="results-heading" id="results-heading">Recommended cable sizes</h2>
+        <p class="cable-type-desc" id="cable-type-desc"></p>
+
+        <div class="summary-panel" id="results-summary"></div>
+
+        <div id="results-options"></div>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script type="module" src="wizard.js"></script>
+</body>
+</html>

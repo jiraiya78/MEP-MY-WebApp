@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hose Reel System Design — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="hose-reel.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>🚒 Hose Reel System Design</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1rem;">
+      Size hose reel water storage tank per BOMBA / MS 1489 — configure modular steel panel layout (W × L × H).
+    </p>
+
+    <div class="hr-layout">
+      <form class="hr-form" id="hr-form" onsubmit="return false;">
+        <section class="hr-form__section">
+          <h2 class="hr-form__heading">Hose reel system</h2>
+          <label class="hr-field">
+            <span class="label">Number of hose reel drums</span>
+            <input type="number" id="reel-count" class="hr-input" min="1" step="1" value="4" />
+          </label>
+          <label class="hr-field">
+            <span class="label">BOMBA / MS 1489 standard</span>
+            <select id="bomba-standard" class="hr-select">
+              <option value="ms1489">MS 1489 (2,250 / 1,125 L)</option>
+              <option value="project">Common project spec (2,275 / 1,137.5 L)</option>
+            </select>
+          </label>
+          <p class="hint" id="standard-note"></p>
+        </section>
+
+        <section class="hr-form__section">
+          <h2 class="hr-form__heading">Steel panel module size (m)</h2>
+          <p class="hint" style="margin-bottom: 0.65rem;">Typical sectional steel tank panel — adjust to your supplier module.</p>
+          <div class="hr-row">
+            <label>
+              <span>Width</span>
+              <input type="number" id="module-w" class="hr-input" min="0.1" step="0.01" value="1.2" />
+            </label>
+            <label>
+              <span>Length</span>
+              <input type="number" id="module-l" class="hr-input" min="0.1" step="0.01" value="1.2" />
+            </label>
+            <label>
+              <span>Height</span>
+              <input type="number" id="module-h" class="hr-input" min="0.1" step="0.01" value="1.2" />
+            </label>
+          </div>
+        </section>
+
+        <section class="hr-form__section">
+          <h2 class="hr-form__heading">Panel count (W × L × H)</h2>
+          <div class="hr-row">
+            <label>
+              <span>Panels — Width</span>
+              <input type="number" id="panels-w" class="hr-input" min="1" step="1" value="2" />
+            </label>
+            <label>
+              <span>Panels — Length</span>
+              <input type="number" id="panels-l" class="hr-input" min="1" step="1" value="2" />
+            </label>
+            <label>
+              <span>Panels — Height</span>
+              <input type="number" id="panels-h" class="hr-input" min="1" step="1" value="2" />
+            </label>
+          </div>
+          <label class="hr-field" style="margin-top: 0.75rem;">
+            <span class="label">Freeboard (m)</span>
+            <input type="number" id="freeboard" class="hr-input" min="0" step="0.01" value="0.1" />
+            <p class="hint">Deducted from water depth — typical 100 mm</p>
+          </label>
+        </section>
+      </form>
+
+      <section class="hr-results">
+        <div id="compliance-banner"></div>
+
+        <div class="formula-box" id="formula-box"></div>
+
+        <div id="suggest-box" class="suggest-box" style="display: none;"></div>
+
+        <div class="tank-visual">
+          <div class="tank-visual__title">Tank layout preview</div>
+          <div class="tank-dims">
+            <div class="tank-box" id="tank-box">
+              <span class="tank-box__label" id="tank-box-label">2×2×2</span>
+            </div>
+            <div class="tank-dim-labels" id="tank-dim-labels"></div>
+          </div>
+        </div>
+
+        <div class="results-grid" id="results-grid"></div>
+
+        <div class="bomba-notes">
+          <div class="bomba-notes__title">BOMBA / MS 1489 design notes</div>
+          <ul id="bomba-notes-list"></ul>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script type="module" src="hose-reel.js"></script>
+</body>
+</html>

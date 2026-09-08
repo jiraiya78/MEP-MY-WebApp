@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snippet Saver — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="snippets.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>📝 Snippet Saver</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1.25rem;">
+      Save paragraphs with rich formatting, names, and tags. Click a snippet to copy formatted text, or use Copy Raw for plain text.
+    </p>
+
+    <div class="snippet-toolbar">
+      <input
+        type="search"
+        id="search-input"
+        class="search-input"
+        placeholder="Search snippets by name, tag, or content…"
+        autocomplete="off"
+      />
+      <button type="button" class="btn btn--primary" id="btn-new-snippet">
+        + New Snippet
+      </button>
+    </div>
+
+    <div class="tag-filters" id="tag-filters"></div>
+
+    <p class="stats-bar" id="stats-bar">Loading…</p>
+
+    <div class="snippet-grid" id="snippet-grid"></div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <!-- Editor modal -->
+  <div class="modal-overlay" id="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+    <div class="modal">
+      <div class="modal__header">
+        <h2 class="modal__title" id="editor-title">New Snippet</h2>
+        <button type="button" class="modal__close" id="btn-close-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal__body">
+        <div>
+          <label class="label" for="snippet-name">Snippet Name</label>
+          <input type="text" id="snippet-name" class="text-input" placeholder="e.g. LED office lighting note" />
+        </div>
+
+        <div>
+          <label class="label" for="snippet-tags">Tags</label>
+          <input type="text" id="snippet-tags" class="text-input" placeholder="e.g. lighting, benchmark, office (comma-separated)" />
+          <p class="hint">Separate multiple tags with commas.</p>
+        </div>
+
+        <div>
+          <label class="label">Content</label>
+          <div class="btn-row" style="margin-bottom: 0.5rem;">
+            <button type="button" class="btn btn--secondary" id="btn-paste-editor" style="min-height: 44px;">
+              📋 Paste from Clipboard
+            </button>
+          </div>
+          <div class="rte-toolbar" id="rte-toolbar"></div>
+          <div
+            id="rte-editor"
+            class="rte-editor"
+            contenteditable="true"
+            data-placeholder="Paste or type your snippet here. Use the toolbar for bold, lists, headings…"
+          ></div>
+        </div>
+      </div>
+
+      <div class="modal__footer">
+        <button type="button" class="btn btn--danger" id="btn-delete-snippet" style="display: none;">Delete</button>
+        <button type="button" class="btn btn--secondary" id="btn-cancel-editor">Cancel</button>
+        <button type="button" class="btn btn--primary" id="btn-save-snippet">Save Snippet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="snippets.js"></script>
+</body>
+</html>

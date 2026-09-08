@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breaker Discrimination — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="discrimination.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>⚡ Breaker Discrimination</h1>
+  </header>
+
+  <main class="container bd-page">
+    <div class="bd-toolbar">
+      <div>
+        <p class="page-subtitle" style="margin-bottom: 0.35rem;">
+          Time-current curve (TCC) discrimination study — waterfall breaker coordination.
+        </p>
+        <p class="ref-note" style="margin-bottom: 0;">
+          Digitized Schneider / ABB / Siemens TCC curves. Verify with manufacturer data before final design.
+        </p>
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-export-pdf">Export PDF</button>
+    </div>
+
+    <div class="bd-oem-bar">
+      <label class="bd-field bd-field--inline">
+        <span class="label">OEM curve data</span>
+        <select id="oem-manufacturer" class="bd-select"></select>
+      </label>
+      <p class="ref-note" style="margin:0;">Digitized TCC from Schneider iC60, ABB S200, or Siemens 5SY published curves.</p>
+    </div>
+
+    <div class="bd-layout">
+      <aside class="bd-inputs" id="breaker-forms"></aside>
+
+      <section class="bd-output">
+        <div id="app-error" class="status-banner status-banner--fail" style="display:none;margin-bottom:1rem;"></div>
+
+        <div class="status-banner" id="discrimination-status"></div>
+
+        <div class="chart-panel">
+          <div class="chart-panel__title">Time–current trip regions (log–log)</div>
+          <div class="chart-wrap">
+            <div class="chart-size-float" role="toolbar" aria-label="Chart size">
+              <button type="button" class="chart-size-btn" data-chart-size="down" title="Smaller chart">−</button>
+              <span class="chart-size-label" id="chart-size-label">100%</span>
+              <button type="button" class="chart-size-btn" data-chart-size="up" title="Larger chart">+</button>
+            </div>
+            <canvas id="tcc-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="pair-results" id="pair-results"></div>
+
+        <div class="suggestions-panel">
+          <div class="suggestions-panel__title">Discrimination measures &amp; suggestions</div>
+          <ul id="suggestions-list"></ul>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="oem-curves.js"></script>
+  <script src="curves.js?v=2"></script>
+  <script src="chart.js?v=2"></script>
+  <script src="discrimination.js?v=2"></script>
+</body>
+</html>

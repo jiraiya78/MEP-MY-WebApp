@@ -1,0 +1,224 @@
+/* Breaker-Cable Coordination */
+
+.bcc-page {
+  max-width: none;
+  width: 100%;
+  padding: 1.25rem 0.75rem 3rem;
+}
+
+.bcc-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0 0.5rem;
+}
+
+.bcc-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding: 0 0.5rem;
+}
+
+@media (max-width: 960px) {
+  .bcc-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bcc-output {
+  min-width: 0;
+}
+
+.bcc-panel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+}
+
+.bcc-panel__title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+
+.bcc-field {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.bcc-field .label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.bcc-input,
+.bcc-select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.9rem;
+  box-sizing: border-box;
+}
+
+.bcc-input:focus,
+.bcc-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.bcc-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.35rem;
+  line-height: 1.4;
+}
+
+.status-banner {
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.status-banner--pass {
+  background: var(--green-dim);
+  border: 1px solid rgba(80, 250, 123, 0.4);
+  color: var(--green);
+}
+
+.status-banner--fail {
+  background: rgba(255, 85, 85, 0.1);
+  border: 1px solid rgba(255, 85, 85, 0.4);
+  color: var(--red);
+}
+
+.bcc-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.bcc-result__item {
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.7rem;
+}
+
+.bcc-result__label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.bcc-result__value {
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--cyan);
+}
+
+.chart-panel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  min-width: 0;
+}
+
+.chart-panel__title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.chart-wrap {
+  width: 100%;
+  min-height: 320px;
+  position: relative;
+}
+
+.chart-size-float {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  padding: 0.25rem 0.5rem 0.35rem;
+  margin: 0;
+  pointer-events: none;
+}
+
+.chart-size-float .chart-size-btn,
+.chart-size-float .chart-size-label {
+  pointer-events: auto;
+}
+
+.chart-size-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgba(40, 42, 54, 0.94);
+  color: var(--text);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.chart-size-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chart-size-label {
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  color: var(--text);
+  background: rgba(40, 42, 54, 0.94);
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  min-width: 3rem;
+  text-align: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+#bcc-chart {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: var(--radius-sm);
+  background: #21222c;
+}
+
+.bcc-formula {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+}

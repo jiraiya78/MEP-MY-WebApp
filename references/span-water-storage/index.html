@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPAN Water Storage — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="../../css/reference.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← Home</a>
+    <h1>💧 SPAN Water Storage</h1>
+  </header>
+
+  <main class="container ref-page">
+    <p class="page-subtitle" style="margin-bottom: 0.75rem;">
+      Storage cistern sizing and water demand estimation — SPAN Uniform Technical Guidelines.
+    </p>
+
+    <div class="ref-source">
+      <strong>Source:</strong> Suruhanjaya Perkhidmatan Air Negara (SPAN) —
+      <em>Uniform Technical Guidelines for Water Reticulation and Plumbing</em> (2014 / 2018).
+      Tables reproduced for quick reference. Confirm against the latest SPAN / WDL requirements before submission.
+    </div>
+
+    <div class="ref-callout">
+      Effective cistern capacity = maximum volume drawable over 24 hours. Generally sized for <strong>one day</strong> consumption;
+      hospitals, airports, and medium/heavy industry require <strong>two days</strong> minimum.
+    </div>
+
+    <ul class="ref-steps" id="ref-principles" style="list-style:disc;"></ul>
+
+    <div class="ref-toolbar">
+      <label class="ref-search">
+        <span class="label">Search tables</span>
+        <input type="search" id="ref-search" placeholder="e.g. shop house, hospital, WC, office…" autocomplete="off" />
+      </label>
+    </div>
+
+    <nav class="ref-toc" id="ref-toc" aria-label="Table of contents"></nav>
+
+    <div id="ref-content"></div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script src="span-data.js"></script>
+  <script src="reference.js"></script>
+</body>
+</html>

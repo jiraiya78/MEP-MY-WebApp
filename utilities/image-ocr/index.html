@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image OCR — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css" />
+  <link rel="stylesheet" href="ocr.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>📷 Image OCR</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1.5rem;">
+      Paste a screenshot or scan from a PDF — text is extracted locally with smart line breaks and optional table layout.
+    </p>
+
+    <div class="ocr-layout">
+      <section class="input-section" style="margin-bottom: 0;">
+        <label class="label" for="paste-zone">Image input</label>
+        <div class="btn-row">
+          <button type="button" class="btn btn--primary" id="btn-paste" title="Paste image from clipboard">
+            📋 Paste Image
+          </button>
+          <button type="button" class="btn btn--secondary" id="btn-file">
+            📁 Open File
+          </button>
+          <button type="button" class="btn btn--secondary" id="btn-clear">
+            Clear
+          </button>
+        </div>
+
+        <div
+          class="paste-zone"
+          id="paste-zone"
+          tabindex="0"
+          role="textbox"
+          aria-label="Paste image here"
+        >
+          <p class="paste-zone__hint">
+            Click here and press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste an image from a scanned PDF, screenshot, or photo.<br />
+            Or use <strong>Paste Image</strong> / <strong>Open File</strong>.
+          </p>
+          <img class="paste-zone__preview" id="preview" alt="Pasted image preview" hidden />
+        </div>
+
+        <input type="file" id="file-input" class="file-input-hidden" accept="image/*" />
+
+        <div class="ocr-options">
+          <label class="ocr-option">
+            <input type="checkbox" id="opt-preprocess" checked />
+            Enhance scan contrast
+          </label>
+          <label class="ocr-option">
+            <input type="checkbox" id="opt-table" checked />
+            Detect tables (tab columns)
+          </label>
+        </div>
+
+        <div class="ocr-status" id="status" aria-live="polite">
+          <span id="status-text">Ready — paste an image to begin.</span>
+          <div class="ocr-progress" id="progress-wrap" hidden>
+            <div class="ocr-progress__bar" id="progress-bar"></div>
+          </div>
+        </div>
+        <p class="ocr-meta">First run downloads the OCR model (~2 MB) from the CDN. Processing stays in your browser.</p>
+      </section>
+
+      <section class="panel" style="margin-bottom: 0;">
+        <div class="panel__header">
+          <span class="panel__title">
+            Extracted text
+            <span class="panel__badge panel__badge--ocr">OCR</span>
+          </span>
+          <button type="button" class="btn btn--copy" id="btn-copy" disabled>Copy</button>
+        </div>
+        <textarea
+          id="output-text"
+          class="textarea output-textarea"
+          readonly
+          spellcheck="true"
+          placeholder="Recognized text will appear here…"
+        ></textarea>
+        <p class="hint" id="output-meta"></p>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="ocr.js"></script>
+  <script>
+    const pasteZone = document.getElementById('paste-zone');
+    const preview = document.getElementById('preview');
+    const fileInput = document.getElementById('file-input');
+    const outputText = document.getElementById('output-text');
+    const outputMeta = document.getElementById('output-meta');
+    const statusEl = document.getElementById('status');
+    const statusText = document.getElementById('status-text');
+    const progressWrap = document.getElementById('progress-wrap');
+    const progressBar = document.getElementById('progress-bar');
+    const btnCopy = document.getElementById('btn-copy');
+    const optPreprocess = document.getElementById('opt-preprocess');
+    const optTable = document.getElementById('opt-table');
+    const toast = document.getElementById('toast');
+
+    let toastTimer;
+    let worker = null;
+    let workerReady = false;
+    let currentBlob = null;
+    let ocrRunId = 0;
+
+    function showToast(message, isError = false) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.className = 'toast show' + (isError ? ' toast--error' : '');
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function setStatus(text, busy = false, progress = null) {
+      statusText.textContent = text;
+      statusEl.classList.toggle('ocr-status--busy', busy);
+      if (progress !== null) {
+        progressWrap.hidden = false;
+        progressBar.style.width = Math.round(progress * 100) + '%';
+      } else if (!busy) {
+        progressWrap.hidden = true;
+        progressBar.style.width = '0%';
+      }
+    }
+
+    async function ensureWorker() {
+      if (worker && workerReady) return worker;
+      setStatus('Loading OCR engine…', true, 0);
+      worker = await Tesseract.createWorker('eng', 1, {
+        logger: (m) => {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+            setStatus('Recognizing text…', true, m.progress);
+          } else if (m.status === 'loading language traineddata') {
+            setStatus('Downloading language model…', true, m.progress || 0);
+          }
+        },
+      });
+      workerReady = true;
+      return worker;
+    }
+
+    function showPreviewFromBlob(blob) {
+      const url = URL.createObjectURL(blob);
+      preview.onload = () => URL.revokeObjectURL(url);
+      preview.src = url;
+      preview.hidden = false;
+      pasteZone.classList.add('paste-zone--has-image');
+    }
+
+    function clearAll() {
+      currentBlob = null;
+      preview.hidden = true;
+      preview.removeAttribute('src');
+      pasteZone.classList.remove('paste-zone--has-image');
+      outputText.value = '';
+      outputMeta.textContent = '';
+      btnCopy.disabled = true;
+      setStatus('Ready — paste an image to begin.');
+      fileInput.value = '';
+    }
+
+    async function runOcr(blob) {
+      const runId = ++ocrRunId;
+      currentBlob = blob;
+      showPreviewFromBlob(blob);
+      outputText.value = '';
+      outputMeta.textContent = '';
+      btnCopy.disabled = true;
+
+      try {
+        const w = await ensureWorker();
+        if (runId !== ocrRunId) return;
+
+        setStatus('Preparing image…', true, 0);
+
+        const img = await blobToImage(blob);
+        let source = img;
+        if (optPreprocess.checked) {
+          source = ImageOcr.preprocessImage(img);
+        }
+
+        setStatus('Recognizing text…', true, 0);
+        const result = await w.recognize(source);
+        if (runId !== ocrRunId) return;
+
+        const formatted = ImageOcr.formatOcrData(result.data, {
+          tableMode: optTable.checked,
+        });
+
+        outputText.value = formatted;
+        btnCopy.disabled = !formatted;
+
+        const conf = result.data.confidence;
+        const lineCount = formatted.split('\n').filter(Boolean).length;
+        outputMeta.textContent =
+          formatted
+            ? `${lineCount} line(s) · confidence ~${Math.round(conf)}%`
+            : 'No text detected — try a clearer image or disable contrast enhancement.';
+
+        setStatus(formatted ? 'Done.' : 'No text found in image.');
+        if (formatted) showToast('OCR complete');
+      } catch (err) {
+        console.error(err);
+        setStatus('OCR failed — check connection for first-time model download.');
+        showToast('OCR failed — see status message', true);
+      }
+    }
+
+    function blobToImage(blob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Could not load image'));
+        };
+        img.src = url;
+      });
+    }
+
+    async function pasteImageFromClipboard() {
+      if (!navigator.clipboard?.read) {
+        showToast('Clipboard API unavailable — use Ctrl+V in the paste area', true);
+        pasteZone.focus();
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imageType = item.types.find((t) => t.startsWith('image/'));
+          if (imageType) {
+            const blob = await item.getType(imageType);
+            await runOcr(blob);
+            showToast('Image pasted');
+            return;
+          }
+        }
+        showToast('No image on clipboard — copy an image first', true);
+      } catch {
+        showToast('Could not read clipboard — try Ctrl+V in the paste area', true);
+        pasteZone.focus();
+      }
+    }
+
+    function handlePasteEvent(event) {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          event.preventDefault();
+          const blob = item.getAsFile();
+          if (blob) runOcr(blob);
+          return;
+        }
+      }
+    }
+
+    function handleFileSelect(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please choose an image file', true);
+        return;
+      }
+      runOcr(file);
+    }
+
+    async function copyOutput() {
+      const text = outputText.value;
+      if (!text) {
+        showToast('Nothing to copy', true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        btnCopy.classList.add('copied');
+        btnCopy.textContent = 'Copied!';
+        showToast('Copied to clipboard');
+        setTimeout(() => {
+          btnCopy.classList.remove('copied');
+          btnCopy.textContent = 'Copy';
+        }, 1800);
+      } catch {
+        showToast('Copy failed — select text manually', true);
+      }
+    }
+
+    document.getElementById('btn-paste').addEventListener('click', pasteImageFromClipboard);
+    document.getElementById('btn-file').addEventListener('click', () => fileInput.click());
+    document.getElementById('btn-clear').addEventListener('click', clearAll);
+    btnCopy.addEventListener('click', copyOutput);
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files?.[0]) handleFileSelect(fileInput.files[0]);
+    });
+
+    pasteZone.addEventListener('paste', handlePasteEvent);
+    document.addEventListener('paste', (e) => {
+      if (document.activeElement === pasteZone || pasteZone.contains(document.activeElement)) return;
+      if (e.target === outputText) return;
+      handlePasteEvent(e);
+    });
+
+    pasteZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        pasteZone.focus();
+      }
+    });
+
+    pasteZone.addEventListener('focus', () => pasteZone.classList.add('paste-zone--active'));
+    pasteZone.addEventListener('blur', () => pasteZone.classList.remove('paste-zone--active'));
+
+    pasteZone.addEventListener('click', () => {
+      if (!pasteZone.classList.contains('paste-zone--has-image')) {
+        pasteZone.focus();
+      }
+    });
+
+    optPreprocess.addEventListener('change', () => {
+      if (currentBlob) runOcr(currentBlob);
+    });
+
+    optTable.addEventListener('change', () => {
+      if (currentBlob) runOcr(currentBlob);
+    });
+  </script>
+</body>
+</html>
