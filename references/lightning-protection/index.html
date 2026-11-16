@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LPS Class &amp; Methods — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="../../css/reference.css" />
+  <link rel="stylesheet" href="lps.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← Home</a>
+    <h1>⚡ LPS Class &amp; Methods</h1>
+  </header>
+
+  <main class="container ref-page">
+    <p class="page-subtitle" style="margin-bottom: 0.75rem;">
+      LPS risk assessment (R1–R3) and class I–IV air-termination tables — rolling sphere, mesh, and protection angle.
+    </p>
+
+    <div class="ref-source">
+      <strong>Primary sources:</strong> <em>MS IEC 62305-2</em> (risk management),
+      <em>MS IEC 62305-3:2007</em> (physical damage / external LPS),
+      <em>MS IEC 62305-1</em> (LPL ↔ class). JKR <em>L-S9 Lightning Protection System for Structures</em> references these tables.
+      Confirm against the current Malaysian Standard before submission.
+    </div>
+
+    <div class="ref-callout">
+      Risk assessment per <strong>MS IEC 62305-2:2010</strong> (single-zone structure). Air-termination design uses
+      <strong>MS IEC 62305-3 Table 2</strong> (rolling sphere, mesh, protection angle) and Table 4 (down-conductors).
+    </div>
+
+    <ul class="ref-steps" id="ref-principles" style="list-style:disc;"></ul>
+
+    <div id="lps-risk-assessment"></div>
+
+    <div class="ref-toolbar">
+      <label class="ref-search">
+        <span class="label">Search tables</span>
+        <input type="search" id="ref-search" placeholder="e.g. class III, mesh, rolling sphere, down conductor…" autocomplete="off" />
+      </label>
+    </div>
+
+    <nav class="ref-toc" id="ref-toc" aria-label="Table of contents"></nav>
+
+    <div id="ref-content"></div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/exceljs.min.js"></script>
+  <script src="lps-data.js"></script>
+  <script src="reference.js"></script>
+  <script type="module">
+    import { initLpsRiskUI } from './lps-risk-ui.js';
+    initLpsRiskUI();
+    const toc = document.getElementById('ref-toc');
+    if (toc) {
+      const a = document.createElement('a');
+      a.href = '#risk-assessment';
+      a.textContent = 'Risk assessment (R1–R3)';
+      toc.insertBefore(a, toc.firstChild);
+    }
+  </script>
+</body>
+</html>

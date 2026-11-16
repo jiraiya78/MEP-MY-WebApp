@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cable Tools — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="cable-tools.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>🔌 Cable Tools</h1>
+  </header>
+
+  <main class="container cable-page">
+    <div class="cable-page__toolbar">
+      <div>
+        <p class="page-subtitle" style="margin-bottom: 0.35rem;">
+          IEC 60364-5-52 cable current capacity lookup with installation correction factors.
+        </p>
+        <p class="ref-note" style="margin-bottom: 0;">
+          Base ampacity: copper conductors, <code>Reference Method C</code> (clipped direct / perforated tray),
+          30 °C ambient. Values in <strong>A</strong>. Click any cell for diameter, bending radius, and voltage drop.
+        </p>
+      </div>
+      <button type="button" class="btn btn--primary" id="btn-export-pdf">
+        Export PDF
+      </button>
+    </div>
+
+    <div class="cable-layout">
+      <aside class="factors-panel">
+        <h2 class="factors-panel__title">Installation factors</h2>
+        <p class="factors-panel__desc">
+          Select multiple factors — they multiply together and adjust all table values.
+        </p>
+        <div id="factor-groups"></div>
+        <button type="button" class="btn btn--secondary" id="btn-clear-factors" style="width: 100%; min-height: 44px;">
+          Clear all factors
+        </button>
+      </aside>
+
+      <section class="table-panel">
+        <div class="factor-summary" id="factor-summary"></div>
+
+        <div class="table-scroll">
+          <table class="cable-table">
+            <thead id="cable-thead"></thead>
+            <tbody id="cable-tbody"></tbody>
+          </table>
+        </div>
+
+        <p class="table-legend">
+          Top row: cable insulation &amp; armor type · Sub-header: number of cores · Values shown in amperes (A).
+        </p>
+
+        <div class="detail-panel" id="detail-panel">
+          <p class="detail-panel__placeholder">Click a table cell to view cable details.</p>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js"></script>
+  <script type="module" src="cable-tools.js"></script>
+</body>
+</html>

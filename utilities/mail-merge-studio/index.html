@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mail Merge Studio — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="mail-merge.css?v=20261116" />
+  <script src="../../js/theme.js?v=20261116"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>📨 Mail Merge Studio</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle">
+      Word template on the left · Excel rows on the right · DOCX or PDF from the green buttons.
+      Placeholders use square brackets like <code>[NAME]</code>.
+    </p>
+
+    <div class="ref-callout mm-helper-banner" id="helper-banner">
+      Needs the local helper on <code>http://127.0.0.1:8766</code>.
+      Run <code>tools\mail-merge\start-mail-merge.bat</code> (Word required for PDF).
+      <div class="btn-row mm-helper-actions">
+        <button type="button" class="btn btn--secondary btn--sm" id="btn-start-helper">Start helper</button>
+        <button type="button" class="btn btn--secondary btn--sm" id="btn-check-helper">Recheck</button>
+        <span id="helper-status" class="mm-helper-status">Not checked</span>
+      </div>
+      <p class="hint mm-helper-hint" id="helper-hint" hidden></p>
+    </div>
+
+    <div class="mm-layout">
+      <!-- Word template -->
+      <section class="panel mm-panel" id="word-panel">
+        <div class="panel__header">
+          <span class="panel__title">Word template</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn--primary" id="btn-load-word">Load Word Template</button>
+        </div>
+        <input type="file" id="word-input" class="file-input-hidden" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        <div class="mm-dropzone" id="word-drop" tabindex="0">
+          <p class="mm-dropzone__hint">Drop a <strong>.doc</strong> or <strong>.docx</strong> here, or use the button above.</p>
+          <p class="mm-path" id="word-path">No template loaded</p>
+        </div>
+
+        <div class="mm-subheader">Merge fields</div>
+        <ul class="mm-field-list" id="field-list" aria-label="Merge fields"></ul>
+        <div class="btn-row mm-field-add">
+          <input type="text" id="new-field" class="input" placeholder="Add field e.g. ADDRESS" />
+          <button type="button" class="btn btn--secondary btn--sm" id="btn-add-field">Add Field</button>
+          <button type="button" class="btn btn--secondary btn--sm" id="btn-remove-field">Remove</button>
+        </div>
+      </section>
+
+      <!-- Excel data -->
+      <section class="panel mm-panel" id="excel-panel">
+        <div class="panel__header">
+          <span class="panel__title">Excel data</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn--primary" id="btn-load-excel">Load Excel Data</button>
+          <button type="button" class="btn btn--secondary btn--sm" id="btn-select-all">Select All</button>
+          <button type="button" class="btn btn--secondary btn--sm" id="btn-deselect-all">Deselect All</button>
+        </div>
+        <input type="file" id="excel-input" class="file-input-hidden" accept=".xlsx,.xls,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+        <div class="mm-dropzone" id="excel-drop" tabindex="0">
+          <p class="mm-dropzone__hint">Drop <strong>.xlsx</strong> or <strong>.xls</strong> here (first sheet, header row).</p>
+          <p class="mm-path" id="excel-path">No workbook loaded</p>
+        </div>
+
+        <div class="mm-grid-wrap">
+          <table class="mm-grid" id="excel-grid">
+            <thead id="excel-head"></thead>
+            <tbody id="excel-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel mm-output">
+      <div class="panel__header">
+        <span class="panel__title">Output</span>
+      </div>
+      <div class="mm-output-options">
+        <label class="mm-radio">
+          <input type="radio" name="out-mode" id="mode-split" value="split" checked />
+          Multiple files
+        </label>
+        <label class="mm-radio">
+          <input type="radio" name="out-mode" id="mode-combined" value="combined" />
+          Single combined file
+        </label>
+        <label class="mm-naming" id="naming-wrap">
+          Naming
+          <select id="naming" class="select">
+            <option value="0">Auto-number + Word filename</option>
+            <option value="1">REFNO</option>
+            <option value="2">Word filename + NAME</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="btn-row mm-generate-row">
+        <button type="button" class="btn btn--success" id="btn-docx" disabled>Generate DOCX</button>
+        <button type="button" class="btn btn--success" id="btn-pdf" disabled>Generate PDF</button>
+      </div>
+
+      <div class="mm-progress-wrap" id="progress-wrap" hidden>
+        <div class="mm-progress"><div class="mm-progress__bar" id="progress-bar"></div></div>
+      </div>
+      <p class="hint" id="status-text">Load a template and Excel data, start the helper, then generate.</p>
+    </section>
+
+    <details class="mm-help">
+      <summary>How to use</summary>
+      <ol>
+        <li>Start the helper with <code>tools\mail-merge\start-mail-merge.bat</code> (or the Start helper button for the path).</li>
+        <li>Load a <code>.doc</code> or <code>.docx</code> with placeholders like <code>[NAME]</code>, <code>[REFNO]</code>.</li>
+        <li>Load Excel — row 1 = headers matching those tokens; tick the rows to include.</li>
+        <li>Choose multiple files or one combined document, then <strong>Generate DOCX</strong> or <strong>Generate PDF</strong>.</li>
+        <li>Legacy <code>.doc</code> templates and PDF both need desktop Microsoft Word. Plain <code>.docx</code> merge only needs the helper.</li>
+      </ol>
+    </details>
+
+    <p class="footer-note">v0.4 · Azri © 2026 — port of Simplified Mail Merge Studio · .doc / .docx</p>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="mail-merge.js"></script>
+</body>
+</html>

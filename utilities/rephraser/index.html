@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rephraser — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="rephraser.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>✍️ Rephraser</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1rem;">
+      Rephrase text locally in your browser — powered by FLAN-T5 via Transformers.js (WebGPU or WASM).
+    </p>
+
+    <div class="ref-callout" style="margin-bottom: 1rem;">
+      First run downloads the model (~250 MB for base, less for small fallback). Text never leaves your device.
+      Tone modes run a grammar pass first, then apply the selected style. Works best on desktop Chrome/Edge with WebGPU.
+    </div>
+
+    <div id="error-banner" class="error-banner" role="alert"></div>
+
+    <div class="rephraser-layout">
+      <section class="rephraser-panel">
+        <div class="rephraser-panel__header">
+          <label class="label" for="input-text" style="margin:0;">Input</label>
+          <span class="char-count" id="char-count">0 / 2,000</span>
+        </div>
+
+        <fieldset class="tone-pills" id="tone-pills" aria-label="Tone">
+          <!-- filled by JS -->
+        </fieldset>
+
+        <textarea
+          id="input-text"
+          class="textarea rephraser-textarea"
+          placeholder="Paste or type the text you want to rephrase…"
+          spellcheck="true"
+        ></textarea>
+
+        <div class="btn-row" style="margin-top: 1rem; margin-bottom: 0;">
+          <button type="button" class="btn btn--primary" id="btn-rephrase">
+            ✍️ Rephrase
+          </button>
+          <button type="button" class="btn btn--secondary" id="btn-clear">
+            Clear
+          </button>
+        </div>
+
+        <div class="model-status" id="model-status" aria-live="polite">
+          <span id="status-text">Model loads on first rephrase.</span>
+          <div class="model-progress" id="progress-wrap" hidden>
+            <div class="model-progress__bar" id="progress-bar"></div>
+          </div>
+        </div>
+        <p class="rephraser-meta" id="model-meta"></p>
+      </section>
+
+      <section class="panel" style="margin-bottom: 0;">
+        <div class="panel__header">
+          <span class="panel__title">
+            Output
+            <span class="panel__badge panel__badge--ai">AI</span>
+          </span>
+          <button type="button" class="btn btn--copy" id="btn-copy" disabled>Copy</button>
+        </div>
+        <div
+          id="output-text"
+          class="rephraser-output rephraser-output--empty"
+          aria-live="polite"
+        >Rephrased text will appear here…</div>
+        <p class="hint" id="output-meta"></p>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module">
+    import {
+      TONE_MODES,
+      rephraseText,
+      formatProgressMessage,
+      getGenerator,
+    } from './rephraser.js';
+
+    const inputEl = document.getElementById('input-text');
+    const outputEl = document.getElementById('output-text');
+    const charCountEl = document.getElementById('char-count');
+    const tonePillsEl = document.getElementById('tone-pills');
+    const btnRephrase = document.getElementById('btn-rephrase');
+    const btnClear = document.getElementById('btn-clear');
+    const btnCopy = document.getElementById('btn-copy');
+    const statusEl = document.getElementById('model-status');
+    const statusText = document.getElementById('status-text');
+    const progressWrap = document.getElementById('progress-wrap');
+    const progressBar = document.getElementById('progress-bar');
+    const modelMeta = document.getElementById('model-meta');
+    const outputMeta = document.getElementById('output-meta');
+    const errorBanner = document.getElementById('error-banner');
+    const toast = document.getElementById('toast');
+
+    let selectedTone = 'professional';
+    let latestOutput = '';
+    let busy = false;
+    let toastTimer;
+
+    function showToast(message, isError = false) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.className = 'toast show' + (isError ? ' toast--error' : '');
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function showError(message) {
+      if (!message) {
+        errorBanner.classList.remove('is-visible');
+        errorBanner.textContent = '';
+        return;
+      }
+      errorBanner.textContent = message;
+      errorBanner.classList.add('is-visible');
+    }
+
+    function setStatus(text, isBusy = false, progress = null) {
+      statusText.textContent = text;
+      statusEl.classList.toggle('model-status--busy', isBusy);
+      if (progress !== null && isBusy) {
+        progressWrap.hidden = false;
+        progressBar.style.width = Math.min(100, Math.max(0, progress)) + '%';
+      } else if (!isBusy) {
+        progressWrap.hidden = true;
+        progressBar.style.width = '0%';
+      }
+    }
+
+    function updateCharCount() {
+      const len = inputEl.value.length;
+      charCountEl.textContent = `${len.toLocaleString()} / 2,000`;
+      charCountEl.classList.toggle('char-count--warn', len > 2000);
+    }
+
+    function setOutput(text) {
+      latestOutput = text || '';
+      if (text) {
+        outputEl.textContent = text;
+        outputEl.classList.remove('rephraser-output--empty');
+        btnCopy.disabled = false;
+      } else {
+        outputEl.textContent = 'Rephrased text will appear here…';
+        outputEl.classList.add('rephraser-output--empty');
+        btnCopy.disabled = true;
+        outputMeta.textContent = '';
+      }
+    }
+
+    function renderTonePills() {
+      tonePillsEl.innerHTML = TONE_MODES.map((tone) => `
+        <button
+          type="button"
+          class="tone-pill${tone.id === selectedTone ? ' is-active' : ''}"
+          data-tone="${tone.id}"
+        >${tone.label}</button>
+      `).join('');
+
+      tonePillsEl.querySelectorAll('.tone-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedTone = btn.dataset.tone;
+          renderTonePills();
+        });
+      });
+    }
+
+    function onProgress(info) {
+      const msg = formatProgressMessage(info);
+      const pct =
+        info?.status === 'progress_total' && typeof info.progress === 'number'
+          ? info.progress
+          : info?.status === 'progress' && typeof info.progress === 'number'
+            ? info.progress
+            : null;
+      setStatus(msg, true, pct);
+    }
+
+    async function runRephrase() {
+      if (busy) return;
+      showError('');
+      const text = inputEl.value.trim();
+      if (!text) {
+        showError('Enter some text to rephrase.');
+        inputEl.focus();
+        return;
+      }
+      if (text.length > 2000) {
+        showError('Text exceeds 2,000 characters. Shorten the input and try again.');
+        return;
+      }
+
+      busy = true;
+      btnRephrase.disabled = true;
+      btnRephrase.textContent = 'Rephrasing…';
+      setOutput('');
+      setStatus('Loading model…', true, 0);
+
+      try {
+        const result = await rephraseText(
+          text,
+          selectedTone,
+          onProgress,
+          (phase) => setStatus(phase, true)
+        );
+        setOutput(result.output);
+        outputMeta.textContent = `${result.tone} · ${result.modelId}`;
+        modelMeta.textContent = `Loaded: ${result.modelId}`;
+        setStatus('Done.');
+        showToast('Rephrasing complete');
+      } catch (err) {
+        console.error(err);
+        const msg =
+          err?.message ||
+          'Rephrasing failed. Try again, use shorter text, or refresh the page.';
+        showError(msg);
+        setStatus('Error — see message above.');
+        showToast('Rephrasing failed', true);
+      } finally {
+        busy = false;
+        btnRephrase.disabled = false;
+        btnRephrase.textContent = '✍️ Rephrase';
+      }
+    }
+
+    async function copyOutput() {
+      if (!latestOutput) {
+        showToast('Nothing to copy', true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(latestOutput);
+        btnCopy.classList.add('copied');
+        btnCopy.textContent = 'Copied!';
+        showToast('Copied to clipboard');
+        setTimeout(() => {
+          btnCopy.classList.remove('copied');
+          btnCopy.textContent = 'Copy';
+        }, 1800);
+      } catch {
+        showToast('Copy failed — select text manually', true);
+      }
+    }
+
+    btnRephrase.addEventListener('click', runRephrase);
+    btnClear.addEventListener('click', () => {
+      inputEl.value = '';
+      setOutput('');
+      showError('');
+      updateCharCount();
+      inputEl.focus();
+    });
+    btnCopy.addEventListener('click', copyOutput);
+    inputEl.addEventListener('input', updateCharCount);
+
+    renderTonePills();
+    updateCharCount();
+  </script>
+</body>
+</html>

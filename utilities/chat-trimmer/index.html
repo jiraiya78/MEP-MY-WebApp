@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Trimmer — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="chat-trimmer.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>💬 Chat Trimmer</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1rem;">
+      Paste exported WhatsApp chat. Each line’s timestamp and sender name are removed; message text and line breaks are kept.
+    </p>
+
+    <div class="ref-callout" style="margin-bottom: 1.25rem;">
+      Expects lines like <code>[5:15 AM, 9/21/2026] Name: message</code>. Continuation lines without a header are left as-is.
+    </div>
+
+    <section class="chat-trimmer-grid">
+      <div class="input-section" style="margin-bottom: 0;">
+        <div class="chat-trimmer__header">
+          <label class="label" for="input-text" style="margin:0;">Input</label>
+          <span class="chat-trimmer__stats" id="input-stats" aria-live="polite"></span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn--primary" id="btn-paste">
+            📋 Paste from Clipboard
+          </button>
+          <button type="button" class="btn btn--secondary" id="btn-clear">
+            Clear
+          </button>
+        </div>
+        <textarea
+          id="input-text"
+          class="textarea chat-trimmer-textarea"
+          placeholder="Paste WhatsApp chat export here…"
+          spellcheck="false"
+        ></textarea>
+      </div>
+
+      <section class="panel" style="margin-bottom: 0;">
+        <div class="panel__header">
+          <span class="panel__title">
+            Trimmed output
+            <span class="panel__badge">Messages only</span>
+          </span>
+          <button type="button" class="btn btn--copy" id="btn-copy" disabled>Copy</button>
+        </div>
+        <div
+          id="output-text"
+          class="output-box chat-trimmer-output output-box--empty"
+          aria-live="polite"
+        >Output will appear here…</div>
+        <p class="hint" id="output-stats"></p>
+      </section>
+    </section>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module">
+    import { trimChat } from './chat-trimmer.js';
+
+    const inputEl = document.getElementById('input-text');
+    const outputEl = document.getElementById('output-text');
+    const inputStatsEl = document.getElementById('input-stats');
+    const outputStatsEl = document.getElementById('output-stats');
+    const btnPaste = document.getElementById('btn-paste');
+    const btnClear = document.getElementById('btn-clear');
+    const btnCopy = document.getElementById('btn-copy');
+    const toast = document.getElementById('toast');
+
+    let latestOutput = '';
+    let toastTimer;
+
+    function showToast(message, isError = false) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.className = 'toast show' + (isError ? ' toast--error' : '');
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function setOutput(text) {
+      latestOutput = text || '';
+      if (text) {
+        outputEl.textContent = text;
+        outputEl.classList.remove('output-box--empty');
+        btnCopy.disabled = false;
+      } else {
+        outputEl.textContent = 'Output will appear here…';
+        outputEl.classList.add('output-box--empty');
+        btnCopy.disabled = true;
+        outputStatsEl.textContent = '';
+      }
+    }
+
+    function convert() {
+      const { output, trimmed, unchanged } = trimChat(inputEl.value);
+      setOutput(output);
+
+      const nonEmpty = inputEl.value.trim()
+        ? inputEl.value.replace(/\r\n/g, '\n').split('\n').filter((l) => l.trim()).length
+        : 0;
+      inputStatsEl.textContent = nonEmpty
+        ? `${nonEmpty} line${nonEmpty === 1 ? '' : 's'}`
+        : '';
+
+      if (inputEl.value.trim()) {
+        outputStatsEl.textContent =
+          trimmed > 0
+            ? `Trimmed ${trimmed} bubble${trimmed === 1 ? '' : 's'}` +
+              (unchanged > 0 ? ` · ${unchanged} line${unchanged === 1 ? '' : 's'} unchanged` : '')
+            : 'No WhatsApp headers detected — output matches input.';
+      }
+    }
+
+    async function pasteFromClipboard() {
+      if (!navigator.clipboard?.readText) {
+        showToast('Clipboard API unavailable — use Ctrl+V or run via start.bat', true);
+        inputEl.focus();
+        return;
+      }
+      try {
+        inputEl.value = await navigator.clipboard.readText();
+        convert();
+        showToast('Pasted from clipboard');
+      } catch {
+        showToast('Could not read clipboard — check browser permissions', true);
+        inputEl.focus();
+      }
+    }
+
+    async function copyOutput() {
+      if (!latestOutput) {
+        showToast('Nothing to copy', true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(latestOutput);
+        btnCopy.classList.add('copied');
+        btnCopy.textContent = 'Copied!';
+        showToast('Copied to clipboard');
+        setTimeout(() => {
+          btnCopy.classList.remove('copied');
+          btnCopy.textContent = 'Copy';
+        }, 1800);
+      } catch {
+        showToast('Copy failed — select text manually', true);
+      }
+    }
+
+    btnPaste.addEventListener('click', pasteFromClipboard);
+    btnClear.addEventListener('click', () => {
+      inputEl.value = '';
+      convert();
+      inputEl.focus();
+    });
+    btnCopy.addEventListener('click', copyOutput);
+    inputEl.addEventListener('input', convert);
+    inputEl.addEventListener('paste', () => setTimeout(convert, 0));
+
+    convert();
+  </script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+/* LPS reference — method cards */
+
+.lps-methods {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .lps-methods {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.lps-method {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.1rem;
+}
+
+.lps-method__title {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+  color: var(--accent);
+}
+
+.lps-method__param {
+  font-size: 0.82rem;
+  margin: 0 0 0.65rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.lps-method__text {
+  font-size: 0.88rem;
+  margin: 0;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+/* Risk assessment form */
+
+.lps-risk__form {
+  margin-top: 0.75rem;
+}
+
+.lps-risk__grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 720px) {
+  .lps-risk__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .lps-risk__grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.lps-risk__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.lps-risk__field--full {
+  margin-bottom: 0.5rem;
+}
+
+.lps-risk__field .input,
+.lps-risk__field .select {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.9rem;
+}
+
+.lps-risk__field .input:focus,
+.lps-risk__field .select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.lps-risk__hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.lps-risk__results {
+  margin-top: 1.25rem;
+}
+
+.lps-risk__meta {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-bottom: 1rem;
+}
+
+.lps-risk__recommend {
+  margin-top: 0.5rem;
+  color: var(--text);
+}
+
+.lps-risk__cards {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .lps-risk__cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.lps-risk__card {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  padding: 1rem 1.1rem;
+  background: var(--bg-input);
+}
+
+.lps-risk__card--ok {
+  border-color: rgba(80, 200, 120, 0.45);
+}
+
+.lps-risk__card--fail {
+  border-color: rgba(255, 120, 100, 0.5);
+  background: rgba(255, 85, 85, 0.06);
+}
+
+.lps-risk__card-title {
+  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.lps-risk__value {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  margin: 0 0 0.35rem;
+  color: var(--accent);
+}
+
+.lps-risk__rt {
+  font-size: 0.8rem;
+  margin: 0 0 0.35rem;
+  color: var(--text-muted);
+}
+
+.lps-risk__status {
+  font-size: 0.82rem;
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}

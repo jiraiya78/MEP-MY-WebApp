@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MS 1525 Indoor Lighting — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="../../css/reference.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← Home</a>
+    <h1>💡 MS 1525 Indoor Lighting</h1>
+  </header>
+
+  <main class="container ref-page">
+    <p class="page-subtitle" style="margin-bottom: 0.75rem;">
+      Recommended illuminance (lux) and lighting power density (W/m²) for non-residential buildings —
+      MS 1525:2019 Chapter 6.
+    </p>
+
+    <div class="ref-source">
+      <strong>Source:</strong>
+      <em>MS 1525:2019</em> — Energy efficiency and use of renewable energy for non-residential buildings —
+      Code of practice (Third revision), <strong>Chapter 6 Lighting</strong>
+      (Tables 13–16 and control-gear losses). Tables reproduced for quick reference.
+      Confirm against the current Malaysian Standard before design submission.
+    </div>
+
+    <div class="ref-callout">
+      Design to the <strong>maintained</strong> illuminance using a suitable <strong>maintenance factor (MF)</strong>.
+      Check both lux targets and maximum LPD (W/m², including ballast / driver loss). LED drivers ≥ <strong>80%</strong> efficiency.
+    </div>
+
+    <ul class="ref-steps" id="ref-principles" style="list-style:disc;"></ul>
+
+    <div class="ref-toolbar">
+      <label class="ref-search">
+        <span class="label">Search tables</span>
+        <input
+          type="search"
+          id="ref-search"
+          placeholder="e.g. office, corridor, classroom, retail, LPD…"
+          autocomplete="off"
+        />
+      </label>
+    </div>
+
+    <nav class="ref-toc" id="ref-toc" aria-label="Table of contents"></nav>
+
+    <div id="ref-content"></div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script src="ms1525-data.js"></script>
+  <script src="reference.js"></script>
+</body>
+</html>

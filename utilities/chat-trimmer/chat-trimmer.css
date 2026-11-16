@@ -1,0 +1,37 @@
+/* Chat Trimmer — side-by-side on wide screens */
+
+.chat-trimmer-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .chat-trimmer-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.chat-trimmer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.chat-trimmer__stats {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.chat-trimmer-textarea {
+  min-height: 280px;
+}
+
+.chat-trimmer-output {
+  min-height: 280px;
+  white-space: pre-wrap;
+}

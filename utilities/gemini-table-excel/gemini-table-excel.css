@@ -1,0 +1,81 @@
+.gemini-table-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .gemini-table-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.gemini-table__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.gemini-table__stats {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.gemini-table-textarea {
+  min-height: 260px;
+}
+
+.gemini-table-output {
+  min-height: 260px;
+  white-space: pre;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  overflow-x: auto;
+}
+
+.gemini-table-preview-wrap {
+  overflow-x: auto;
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.gemini-table-preview {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.gemini-table-preview th,
+.gemini-table-preview td {
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.gemini-table-preview th {
+  background: var(--surface-elevated);
+  font-weight: 600;
+}
+
+.gemini-table-warnings {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: var(--surface-elevated);
+  border-radius: var(--radius);
+  border-left: 3px solid var(--accent, #3b82f6);
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.gemini-table-warnings:empty {
+  display: none;
+}

@@ -1,0 +1,7 @@
+opencv-python-headless>=4.8,<5
+numpy>=1.24,<3
+Pillow>=10,<12
+scipy>=1.10,<2
+ezdxf>=1.0,<2
+potracer>=0.0.4,<1
+pytesseract>=0.3.10,<1

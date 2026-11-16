@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LV Earthing Sizing — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="earthing.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>⏚ LV Earthing Sizing</h1>
+  </header>
+
+  <main class="container lve-page">
+    <div class="lve-page-head">
+      <p class="page-subtitle" style="margin-bottom: 0;">
+        TNB transformer &amp; genset earth conductor sizing — adiabatic equation per BS 7671 / IEC 60364-5-54.
+      </p>
+      <button type="button" class="btn btn--primary" id="btn-export-pdf">Export PDF</button>
+    </div>
+    <p class="ref-note">
+      Formula: <em>S</em> = <em>I</em>√<em>t</em> / <em>k</em> (mm²) · k values per <strong>BS 7671:2008</strong> Tables 54.2 &amp; 54.6.
+    </p>
+
+    <!-- TNB / MSB -->
+    <section class="lve-section">
+      <h2 class="lve-section__title">TNB Transformer — Short Circuit</h2>
+      <p class="lve-section__subtitle">Prospective bolted 3-phase fault at LV terminals.</p>
+      <div class="lve-grid lve-grid--3">
+        <label class="lve-field">
+          <span class="label">Transformer size (kVA)</span>
+          <input type="number" id="tnb-kva" class="lve-input" min="0" step="1" value="1000" />
+        </label>
+        <label class="lve-field">
+          <span class="label">LV voltage (V)</span>
+          <input type="number" id="tnb-voltage" class="lve-input" min="0" step="1" value="415" />
+        </label>
+        <label class="lve-field">
+          <span class="label">Impedance Z (%)</span>
+          <input type="number" id="tnb-z" class="lve-input" min="0.1" step="0.01" value="4.75" />
+        </label>
+      </div>
+      <div class="lve-result">
+        <div class="lve-result__item">
+          <div class="lve-result__label">Rated current In</div>
+          <div class="lve-result__value" id="tnb-in">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Short-circuit current Isc</div>
+          <div class="lve-result__value lve-result__value--highlight" id="tnb-isc">—</div>
+        </div>
+      </div>
+      <p class="lve-formula">Isc = In ÷ (Z% ÷ 100) &nbsp;·&nbsp; In = kVA × 1000 ÷ (√3 × V)</p>
+    </section>
+
+    <section class="lve-section">
+      <h2 class="lve-section__title">MSB Earthing Busbar</h2>
+      <p class="lve-section__subtitle">Size main earth bar for fault current and disconnection time.</p>
+      <div class="lve-grid lve-grid--3">
+        <label class="lve-field">
+          <span class="label">Fault current (kA)</span>
+          <input type="number" id="msb-fault-ka" class="lve-input" min="0" step="0.01" />
+        </label>
+        <label class="lve-field">
+          <span class="label">Withstand / disconnection time (s)</span>
+          <input type="number" id="msb-time" class="lve-input" min="0.01" step="0.01" value="1" />
+        </label>
+        <label class="lve-field">
+          <div class="lve-label-row">
+            <span class="label">Earthing material</span>
+            <button type="button" class="lve-help-btn lve-help-btn--inline btn-k-ref" title="k constant reference (BS 7671)">?</button>
+          </div>
+          <select id="msb-material" class="lve-select"></select>
+        </label>
+      </div>
+      <div class="lve-actions">
+        <button type="button" class="btn btn--secondary" id="msb-reset-isc">↺ Use TNB Isc</button>
+      </div>
+
+      <div class="lve-result">
+        <div class="lve-result__item">
+          <div class="lve-result__label">k constant</div>
+          <div class="lve-result__value" id="msb-k">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Min cross-section</div>
+          <div class="lve-result__value lve-result__value--highlight" id="msb-min">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Suggested size</div>
+          <div class="lve-result__value" id="msb-suggest">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Selected withstand time</div>
+          <div class="lve-result__value" id="msb-t-withstand">—</div>
+        </div>
+      </div>
+
+      <div class="lve-subsection">
+        <div class="lve-subsection__title">Conductor selection check</div>
+        <div id="msb-select-busbar" class="lve-conductor-panel">
+          <label class="lve-field" style="max-width:360px;">
+            <span class="label">Selected busbar (W × t)</span>
+            <select id="msb-busbar" class="lve-select"></select>
+          </label>
+        </div>
+        <div id="msb-select-tape" class="lve-conductor-panel" hidden>
+          <label class="lve-field" style="max-width:360px;">
+            <span class="label">Selected Cu tape (size × sets)</span>
+            <select id="msb-tape" class="lve-select"></select>
+          </label>
+        </div>
+        <div id="msb-check" class="lve-check">Select a conductor size to verify.</div>
+      </div>
+    </section>
+
+    <!-- Genset -->
+    <section class="lve-section">
+      <h2 class="lve-section__title">Genset — Short Circuit</h2>
+      <p class="lve-section__subtitle">Sub-transient fault current at generator terminals.</p>
+      <div class="lve-grid lve-grid--4">
+        <label class="lve-field">
+          <span class="label">Generator size (kVA)</span>
+          <input type="number" id="gen-kva" class="lve-input" min="0" step="1" value="500" />
+        </label>
+        <label class="lve-field">
+          <span class="label">Voltage (V)</span>
+          <input type="number" id="gen-voltage" class="lve-input" min="0" step="1" value="400" />
+        </label>
+        <label class="lve-field">
+          <span class="label">Power factor</span>
+          <input type="number" id="gen-pf" class="lve-input" min="0.1" max="1" step="0.01" value="0.8" />
+        </label>
+        <label class="lve-field">
+          <span class="label">Sub-transient reactance Xd″ (%)</span>
+          <input type="number" id="gen-xd" class="lve-input" min="0.1" step="0.1" value="7" />
+        </label>
+      </div>
+      <div class="lve-result">
+        <div class="lve-result__item">
+          <div class="lve-result__label">Rated current In</div>
+          <div class="lve-result__value" id="gen-in">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Active power</div>
+          <div class="lve-result__value" id="gen-kw">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Short-circuit current Isc</div>
+          <div class="lve-result__value lve-result__value--highlight" id="gen-isc">—</div>
+        </div>
+      </div>
+      <p class="lve-formula">Isc = In ÷ (Xd″% ÷ 100)</p>
+    </section>
+
+    <section class="lve-section">
+      <div class="lve-section__head">
+        <h2 class="lve-section__title">Genset Earthing Busbar</h2>
+        <button type="button" class="lve-help-btn" id="btn-help-gen-earth" title="How is this designed?">?</button>
+      </div>
+      <div class="lve-grid lve-grid--3">
+        <label class="lve-field">
+          <span class="label">Fault current (kA)</span>
+          <input type="number" id="gen-fault-ka" class="lve-input" min="0" step="0.01" />
+        </label>
+        <label class="lve-field">
+          <span class="label">Withstand time (s)</span>
+          <input type="number" id="gen-earth-time" class="lve-input" min="0.01" step="0.01" value="3" />
+        </label>
+        <label class="lve-field">
+          <div class="lve-label-row">
+            <span class="label">Earthing material</span>
+            <button type="button" class="lve-help-btn lve-help-btn--inline btn-k-ref" title="k constant reference (BS 7671)">?</button>
+          </div>
+          <select id="gen-earth-material" class="lve-select"></select>
+        </label>
+      </div>
+      <div class="lve-actions">
+        <button type="button" class="btn btn--secondary" id="gen-reset-isc">↺ Use genset Isc</button>
+      </div>
+
+      <div class="lve-result">
+        <div class="lve-result__item">
+          <div class="lve-result__label">k constant</div>
+          <div class="lve-result__value" id="gen-earth-k">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Min cross-section</div>
+          <div class="lve-result__value lve-result__value--highlight" id="gen-earth-min">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Suggested size</div>
+          <div class="lve-result__value" id="gen-earth-suggest">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Selected withstand time</div>
+          <div class="lve-result__value" id="gen-earth-t-withstand">—</div>
+        </div>
+      </div>
+
+      <div class="lve-subsection">
+        <div class="lve-subsection__title">Conductor selection check</div>
+        <div id="gen-earth-select-busbar" class="lve-conductor-panel">
+          <label class="lve-field" style="max-width:360px;">
+            <span class="label">Selected busbar (W × t)</span>
+            <select id="gen-earth-busbar" class="lve-select"></select>
+          </label>
+        </div>
+        <div id="gen-earth-select-tape" class="lve-conductor-panel" hidden>
+          <label class="lve-field" style="max-width:360px;">
+            <span class="label">Selected Cu tape (size × sets)</span>
+            <select id="gen-earth-tape" class="lve-select"></select>
+          </label>
+        </div>
+        <div id="gen-earth-check" class="lve-check">Select a conductor size to verify.</div>
+      </div>
+    </section>
+
+    <section class="lve-section">
+      <div class="lve-section__head">
+        <h2 class="lve-section__title">Genset Neutral Earthing Cable</h2>
+        <button type="button" class="lve-help-btn" id="btn-help-gen-neutral" title="How is this designed?">?</button>
+      </div>
+      <p class="lve-section__subtitle">Neutral earthing — defaults to line-to-earth fault current (Isc ÷ √3) unless overridden.</p>
+      <div class="lve-grid lve-grid--3">
+        <label class="lve-field">
+          <span class="label">Neutral fault current (kA)</span>
+          <input type="number" id="gen-neutral-fault-ka" class="lve-input" min="0" step="0.01" />
+        </label>
+        <label class="lve-field">
+          <span class="label">Withstand time (s)</span>
+          <input type="number" id="gen-neutral-time" class="lve-input" min="0.01" step="0.01" value="3" />
+        </label>
+        <label class="lve-field">
+          <div class="lve-label-row">
+            <span class="label">Neutral earthing material</span>
+            <button type="button" class="lve-help-btn lve-help-btn--inline btn-k-ref" title="k constant reference (BS 7671)">?</button>
+          </div>
+          <select id="gen-neutral-material" class="lve-select"></select>
+        </label>
+      </div>
+      <div class="lve-actions">
+        <button type="button" class="btn btn--secondary" id="gen-reset-neutral-isc">↺ Use Isc ÷ √3</button>
+      </div>
+
+      <div class="lve-result">
+        <div class="lve-result__item">
+          <div class="lve-result__label">k constant</div>
+          <div class="lve-result__value" id="gen-neutral-k">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Min cable size</div>
+          <div class="lve-result__value lve-result__value--highlight" id="gen-neutral-min">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Suggested cable</div>
+          <div class="lve-result__value" id="gen-neutral-suggest">—</div>
+        </div>
+        <div class="lve-result__item">
+          <div class="lve-result__label">Selected withstand time</div>
+          <div class="lve-result__value" id="gen-neutral-t-withstand">—</div>
+        </div>
+      </div>
+
+      <div class="lve-subsection">
+        <div class="lve-subsection__title">Cable selection check</div>
+        <label class="lve-field" style="max-width:320px;">
+          <span class="label">Selected cable CSA</span>
+          <select id="gen-neutral-cable" class="lve-select"></select>
+        </label>
+        <div id="gen-neutral-check" class="lve-check">Select a cable size to verify.</div>
+      </div>
+      <p class="lve-hint">Line-to-earth fault on a solidly grounded neutral is typically Isc ÷ √3 ≈ 58% of the 3-phase bolted fault level.</p>
+    </section>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <div class="lve-modal" id="k-modal" hidden aria-hidden="true">
+    <div class="lve-modal__backdrop" id="k-modal-backdrop"></div>
+    <div class="lve-modal__panel" role="dialog" aria-labelledby="k-modal-title" aria-modal="true">
+      <div class="lve-modal__header">
+        <h2 id="k-modal-title">BS 7671 — Conductor k constants</h2>
+        <button type="button" class="lve-modal__close" id="k-modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="lve-modal__body" id="k-modal-body"></div>
+      <p class="lve-modal__footer-note">Source: BS 7671:2008 Tables 54.2 &amp; 54.6 · Verify against current edition before final design.</p>
+    </div>
+  </div>
+
+  <div class="lve-modal" id="help-modal" hidden aria-hidden="true">
+    <div class="lve-modal__backdrop" id="help-modal-backdrop"></div>
+    <div class="lve-modal__panel" role="dialog" aria-labelledby="help-modal-title" aria-modal="true">
+      <div class="lve-modal__header">
+        <h2 id="help-modal-title">Design notes</h2>
+        <button type="button" class="lve-modal__close" id="help-modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="lve-modal__body lve-help-body" id="help-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="constants.js"></script>
+  <script src="earthing.js"></script>
+</body>
+</html>

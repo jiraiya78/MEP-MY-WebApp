@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UBBL 10th Schedule — Fire Protection — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="../../css/reference.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← Home</a>
+    <h1>🧯 UBBL 10th Schedule</h1>
+  </header>
+
+  <main class="container ref-page">
+    <p class="page-subtitle" style="margin-bottom: 0.75rem;">
+      Determination of active fire protection services — detection, alarm, and extinguishment requirements.
+    </p>
+
+    <div class="ref-source">
+      <strong>Source:</strong> Uniform Building By-Laws 1984 (Amendment) 2021 — <em>Tenth Schedule:
+      Table of Requirement for the Fire Alarm System and Fire Extinguishment System</em>
+      [By-law 225(1), 226A, 227, 228, 237, 238, 239].
+      Guidance reference only; confirm with the approving authority (PBT / BOMBA / DGFR) and the latest gazetted UBBL.
+    </div>
+
+    <div class="ref-callout ref-callout--warn">
+      System codes were revised in the 2021 amendment (e.g. <strong>G</strong> = hose reel, <strong>A</strong> = sprinkler).
+      Dry riser and wet riser requirements are <em>not</em> in the Tenth Schedule table — see By-laws 230 and 231 below.
+    </div>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">How to use this schedule</h2>
+      <ol class="ref-steps" id="ref-steps"></ol>
+    </section>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">System codes — fixed extinguishing (Note 2)</h2>
+      <div class="ref-legend-grid" id="legend-extinguish"></div>
+    </section>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">System codes — fire alarm &amp; detection (Note 3)</h2>
+      <div class="ref-legend-grid" id="legend-alarm"></div>
+    </section>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">Dry riser &amp; wet riser (By-laws 230 &amp; 231)</h2>
+      <p class="ref-section__caption">Separate from the Tenth Schedule table — required by building height above fire appliance access level.</p>
+      <div id="riser-bylaws"></div>
+    </section>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">Schedule notes (Notes 1–5)</h2>
+      <ul class="ref-steps" id="schedule-notes" style="list-style:disc;"></ul>
+    </section>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">Additional schedule guidance</h2>
+      <div id="schedule-extra-notes"></div>
+    </section>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">Open structure, open corridor &amp; open sided (UBBL 2021)</h2>
+      <div id="open-criteria"></div>
+    </section>
+
+    <div class="ref-toolbar">
+      <label class="ref-search">
+        <span class="label">Search requirements</span>
+        <input type="search" id="ref-search" placeholder="e.g. office, hotel, factory, sprinkler…" autocomplete="off" />
+      </label>
+    </div>
+
+    <div class="ref-filter-row" id="ref-filters"></div>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">Tenth Schedule — occupancy requirements (UBBL 2021)</h2>
+      <p class="ref-section__caption">Match your building to purpose group, occupancy, and size/height criteria. Codes shown are minimum schedule entries.</p>
+      <div class="ref-table-wrap">
+        <table class="ref-table" id="ubbl-table">
+          <thead>
+            <tr>
+              <th>Purpose group</th>
+              <th>Occupancy</th>
+              <th>Criteria (storeys / area / height)</th>
+              <th>Extinguishing</th>
+              <th>Alarm / detection</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="ref-empty" id="ref-empty" style="display:none;">No matching rows. Try a different search or filter.</p>
+    </section>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script src="ubbl-data.js"></script>
+  <script src="reference.js"></script>
+</body>
+</html>

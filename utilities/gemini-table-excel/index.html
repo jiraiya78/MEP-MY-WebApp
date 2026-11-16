@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Table to Excel — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="gemini-table-excel.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>📊 Gemini Table to Excel</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1rem;">
+      Paste a table copied from Gemini (or similar). Output is tab-separated text — paste into Excel and it lands in columns automatically.
+    </p>
+
+    <div class="ref-callout" style="margin-bottom: 1.25rem;">
+      Supports <strong>Markdown tables</strong> (<code>| A | B |</code>), <strong>tab-separated</strong> clipboard text, and <strong>space-aligned</strong> columns. Copy the output, then in Excel use <kbd>Ctrl</kbd>+<kbd>V</kbd>.
+    </div>
+
+    <section class="gemini-table-grid">
+      <div class="input-section" style="margin-bottom: 0;">
+        <div class="gemini-table__header">
+          <label class="label" for="input-text" style="margin:0;">Input</label>
+          <span class="gemini-table__stats" id="input-stats" aria-live="polite"></span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn--primary" id="btn-paste">📋 Paste from Clipboard</button>
+          <button type="button" class="btn btn--secondary" id="btn-clear">Clear</button>
+        </div>
+        <textarea
+          id="input-text"
+          class="textarea gemini-table-textarea"
+          placeholder="Paste Gemini table here…&#10;&#10;Example:&#10;| Item | Qty |&#10;| --- | --- |&#10;| Cable | 10 |"
+          spellcheck="false"
+        ></textarea>
+      </div>
+
+      <section class="panel" style="margin-bottom: 0;">
+        <div class="panel__header">
+          <span class="panel__title">
+            Excel paste (TSV)
+            <span class="panel__badge">Tab-separated</span>
+          </span>
+          <div class="btn-row" style="margin:0;gap:0.5rem;">
+            <button type="button" class="btn btn--copy" id="btn-copy" disabled>Copy for Excel</button>
+            <button type="button" class="btn btn--secondary" id="btn-xlsx" disabled>Download .xlsx</button>
+          </div>
+        </div>
+        <div
+          id="output-text"
+          class="output-box gemini-table-output output-box--empty"
+          aria-live="polite"
+        >Output will appear here…</div>
+        <p class="hint" id="output-stats"></p>
+        <ul class="gemini-table-warnings" id="warnings" aria-live="polite"></ul>
+        <div class="gemini-table-preview-wrap" id="preview-wrap" hidden>
+          <table class="gemini-table-preview" id="preview-table">
+            <thead id="preview-head"></thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="../../references/lightning-protection/vendor/exceljs.min.js"></script>
+  <script type="module">
+    import { convertGeminiTableToExcel, downloadRowsAsXlsx } from './gemini-table-excel.js';
+
+    const inputEl = document.getElementById('input-text');
+    const outputEl = document.getElementById('output-text');
+    const inputStatsEl = document.getElementById('input-stats');
+    const outputStatsEl = document.getElementById('output-stats');
+    const warningsEl = document.getElementById('warnings');
+    const previewWrap = document.getElementById('preview-wrap');
+    const previewHead = document.getElementById('preview-head');
+    const previewBody = document.getElementById('preview-body');
+    const btnPaste = document.getElementById('btn-paste');
+    const btnClear = document.getElementById('btn-clear');
+    const btnCopy = document.getElementById('btn-copy');
+    const btnXlsx = document.getElementById('btn-xlsx');
+    const toast = document.getElementById('toast');
+
+    let lastTsv = '';
+    let lastRows = [];
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('toast--visible');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove('toast--visible'), 2200);
+    }
+
+    function renderPreview(rows) {
+      if (!rows.length) {
+        previewWrap.hidden = true;
+        previewHead.innerHTML = '';
+        previewBody.innerHTML = '';
+        return;
+      }
+      previewWrap.hidden = false;
+      const [header, ...body] = rows;
+      previewHead.innerHTML =
+        '<tr>' + header.map((c) => `<th>${escapeHtml(c)}</th>`).join('') + '</tr>';
+      previewBody.innerHTML = body
+        .map(
+          (row) =>
+            '<tr>' + row.map((c) => `<td>${escapeHtml(c)}</td>`).join('') + '</tr>'
+        )
+        .join('');
+      if (body.length === 0) {
+        previewBody.innerHTML =
+          '<tr><td colspan="' +
+          header.length +
+          '" class="hint" style="padding:0.5rem;">Header only — add data rows in input.</td></tr>';
+      }
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function refresh() {
+      const result = convertGeminiTableToExcel(inputEl.value);
+      lastTsv = result.tsv;
+      lastRows = result.rows;
+
+      const inLines = inputEl.value ? inputEl.value.split(/\r?\n/).length : 0;
+      inputStatsEl.textContent = inLines ? `${inLines} lines` : '';
+
+      if (!result.tsv) {
+        outputEl.textContent = result.warnings.length
+          ? result.warnings.join(' ')
+          : 'Output will appear here…';
+        outputEl.classList.add('output-box--empty');
+        outputStatsEl.textContent = '';
+        btnCopy.disabled = true;
+        btnXlsx.disabled = true;
+        warningsEl.innerHTML = result.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('');
+        renderPreview([]);
+        return;
+      }
+
+      outputEl.textContent = result.tsv;
+      outputEl.classList.remove('output-box--empty');
+      btnCopy.disabled = false;
+      btnXlsx.disabled = false;
+      outputStatsEl.textContent = `${result.rowCount} rows × ${result.colCount} cols · detected as ${result.source}`;
+      warningsEl.innerHTML = result.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('');
+      renderPreview(result.rows);
+    }
+
+    inputEl.addEventListener('input', refresh);
+
+    btnPaste.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        inputEl.value = text;
+        refresh();
+        showToast('Pasted from clipboard');
+      } catch {
+        showToast('Clipboard access denied — paste with Ctrl+V');
+        inputEl.focus();
+      }
+    });
+
+    btnClear.addEventListener('click', () => {
+      inputEl.value = '';
+      refresh();
+      inputEl.focus();
+    });
+
+    btnCopy.addEventListener('click', async () => {
+      if (!lastTsv) return;
+      try {
+        await navigator.clipboard.writeText(lastTsv);
+        showToast('Copied — paste into Excel');
+      } catch {
+        showToast('Copy failed');
+      }
+    });
+
+    btnXlsx.addEventListener('click', async () => {
+      if (!lastRows.length) return;
+      const prev = btnXlsx.textContent;
+      btnXlsx.disabled = true;
+      btnXlsx.textContent = 'Preparing…';
+      try {
+        await downloadRowsAsXlsx(lastRows, 'gemini-table');
+        showToast('Downloaded .xlsx');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'XLSX download failed');
+      } finally {
+        btnXlsx.disabled = !lastRows.length;
+        btnXlsx.textContent = prev || 'Download .xlsx';
+      }
+    });
+
+    refresh();
+  </script>
+</body>
+</html>

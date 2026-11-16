@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <title>CAD JPEG → DXF — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="cad-trace.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>📐 CAD JPEG → DXF</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1rem;">
+      Paste a CAD JPEG/PNG — Potrace outlines (Convertio-style), Image2CAD dim arrows /
+      leaders / text, optional hybrid circles, DeepSeek watermark filter, AutoCAD R12 DXF.
+    </p>
+
+    <div class="ref-callout cad-callout" id="helper-banner">
+      Needs the local helper on <code>http://127.0.0.1:8765</code>.
+      Run <code>tools\cad-trace\start-cad-trace.bat</code>, then keep this page on localhost.
+      <button type="button" class="btn btn--secondary btn--sm" id="btn-check-helper">Check helper</button>
+      <span id="helper-status" class="cad-helper-status">Not checked</span>
+    </div>
+
+    <div class="cad-layout">
+      <section class="input-section" style="margin-bottom: 0;">
+        <label class="label" for="paste-zone">Drawing JPEG</label>
+        <div class="btn-row">
+          <button type="button" class="btn btn--primary" id="btn-paste">📋 Paste Image</button>
+          <button type="button" class="btn btn--secondary" id="btn-file">📁 Open File</button>
+          <button type="button" class="btn btn--secondary" id="btn-clear">Clear</button>
+        </div>
+
+        <div class="paste-zone" id="paste-zone" tabindex="0" role="textbox" aria-label="Paste drawing image">
+          <p class="paste-zone__hint">
+            Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) a photo of a printed CAD sheet, or open a JPEG/PNG.
+          </p>
+          <img class="paste-zone__preview" id="source-preview" alt="Source drawing" hidden />
+        </div>
+        <input type="file" id="file-input" class="file-input-hidden" accept="image/jpeg,image/png,image/webp,image/*" />
+
+        <div class="cad-panel">
+          <div class="cad-panel__title">Convert settings</div>
+          <div class="cad-controls">
+            <label class="cad-field cad-field--stack">
+              <span>Mode</span>
+              <select id="opt-mode" class="cad-input">
+                <option value="outline" selected>Outline (Convertio-style)</option>
+                <option value="hybrid">Hybrid (outlines + circles / text)</option>
+                <option value="legacy">Legacy (RANSAC + LSD)</option>
+              </select>
+            </label>
+            <label class="cad-field">
+              <span>Sensitivity (more ink ← → fewer)</span>
+              <input type="range" id="opt-threshold" min="15" max="90" value="50" />
+              <span class="cad-field__val" id="opt-threshold-val">50</span>
+            </label>
+            <label class="cad-field">
+              <span>Simplify tolerance (px)</span>
+              <input type="range" id="opt-simplify" min="0" max="40" value="3" />
+              <span class="cad-field__val" id="opt-simplify-val">0.3</span>
+            </label>
+            <label class="cad-field">
+              <span>Min loop area (px²)</span>
+              <input type="range" id="opt-minarea" min="1" max="200" value="2" />
+              <span class="cad-field__val" id="opt-minarea-val">2</span>
+            </label>
+            <label class="cad-field">
+              <span>Min segment length (legacy)</span>
+              <input type="range" id="opt-minlen" min="1" max="120" value="16" />
+              <span class="cad-field__val" id="opt-minlen-val">16</span>
+            </label>
+            <label class="cad-field">
+              <span>Overlay opacity</span>
+              <input type="range" id="opt-opacity" min="20" max="100" value="85" />
+              <span class="cad-field__val" id="opt-opacity-val">85%</span>
+            </label>
+            <label class="ocr-option">
+              <input type="checkbox" id="opt-deskew" checked />
+              Deskew (best-effort)
+            </label>
+            <label class="ocr-option">
+              <input type="checkbox" id="opt-detect-dims" checked />
+              Detect dims (arrows + dim lines + text) — Image2CAD
+            </label>
+            <label class="ocr-option">
+              <input type="checkbox" id="opt-erase-text" checked />
+              Erase detected text / dims from geometry pass
+            </label>
+            <label class="ocr-option">
+              <input type="checkbox" id="opt-keep-text" checked />
+              OCR dim values (Tesseract or built-in digit matcher)
+            </label>
+            <label class="ocr-option">
+              <input type="checkbox" id="opt-deepseek" checked />
+              Use DeepSeek watermark assist
+            </label>
+          </div>
+
+          <label class="cad-field cad-field--stack">
+            <span>Tesseract path (optional — if not on PATH)</span>
+            <input type="text" id="opt-tesseract" class="cad-input" placeholder="Auto: PDF24 or Tesseract-OCR — or paste full path to tesseract.exe" autocomplete="off" />
+          </label>
+
+          <label class="cad-field cad-field--stack">
+            <span>DeepSeek API key (stored in this browser only)</span>
+            <input type="password" id="opt-api-key" class="cad-input" placeholder="sk-…" autocomplete="off" />
+          </label>
+
+          <div class="btn-row" style="margin-top: 0.75rem;">
+            <button type="button" class="btn btn--primary" id="btn-convert" disabled>Convert</button>
+            <button type="button" class="btn btn--secondary" id="btn-dxf" disabled>⬇ Download DXF</button>
+          </div>
+
+          <div class="ocr-status" id="status" aria-live="polite">
+            <span id="status-text">Paste a drawing, start the helper, then Convert.</span>
+          </div>
+          <p class="ocr-meta" id="status-meta"></p>
+        </div>
+      </section>
+
+      <section class="panel cad-preview-panel" style="margin-bottom: 0;">
+        <div class="panel__header">
+          <span class="panel__title">Vector preview</span>
+          <label class="ocr-option" style="margin: 0;">
+            <input type="checkbox" id="opt-show-image" checked />
+            Show photo underlay
+          </label>
+        </div>
+        <div class="cad-stage-wrap">
+          <div class="cad-stage" id="cad-stage">
+            <img id="stage-image" alt="" hidden />
+            <svg id="stage-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+            <p class="cad-stage__empty" id="stage-empty">No vectors yet</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <script src="dxf-writer.js?v=dims-v52"></script>
+  <script src="deepseek-vision.js?v=dims-v52"></script>
+  <script src="cad-trace.js?v=dims-v52"></script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MY Contract Forms — Qty &amp; Variation — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="../../css/reference.css" />
+  <script src="../../js/theme.js?v=20261116"></script>
+  <style>
+    .ref-page { max-width: 1440px; }
+    .cmp-table { min-width: 1080px; }
+    .cmp-table th,
+    .cmp-table td { min-width: 15rem; line-height: 1.45; }
+    .cmp-table th:first-child,
+    .cmp-table td:first-child {
+      position: sticky;
+      left: 0;
+      min-width: 12.5rem;
+      max-width: 15rem;
+      font-weight: 650;
+      box-shadow: 1px 0 0 var(--border);
+    }
+    .cmp-table td:first-child {
+      z-index: 1;
+      background: var(--bg-elevated);
+    }
+    .cmp-table th:first-child {
+      z-index: 2;
+      background: var(--bg-input);
+    }
+    .cmp-table tbody tr:hover td:first-child {
+      background: var(--sticky-hover);
+    }
+    .cmp-table th.is-col-off,
+    .cmp-table td.is-col-off { display: none; }
+    .cmp-picker {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+    .cmp-picker__head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1rem;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .cmp-picker__head h2 {
+      font-size: 1rem;
+      margin: 0 0 0.2rem;
+    }
+    .cmp-picker__head p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    .cmp-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .cmp-actions .btn {
+      min-height: 40px;
+      padding: 0.4rem 0.85rem;
+      font-size: 0.86rem;
+    }
+    .cmp-group { margin-top: 0.85rem; }
+    .cmp-group__label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+    .cmp-ticks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .cmp-tick {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: 40px;
+      padding: 0.3rem 0.8rem 0.3rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-input);
+      cursor: pointer;
+      font-size: 0.86rem;
+      line-height: 1.2;
+    }
+    .cmp-tick:hover { border-color: var(--accent); }
+    .cmp-tick:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+    .cmp-tick input {
+      width: 1.05rem;
+      height: 1.05rem;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+    .cmp-empty {
+      margin: 0.35rem 0 0;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+    .ref-section.is-no-contracts .ref-table-wrap,
+    .ref-section.is-no-contracts .ref-section__caption:last-of-type { display: none; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← Home</a>
+    <h1>📋 MY Contract Forms — Qty &amp; Variation</h1>
+  </header>
+
+  <main class="container ref-page">
+    <p class="page-subtitle" style="margin-bottom: 0.75rem;">
+      How PAM, PWD, the engineer forms, and FIDIC treat a bill of quantities, a quantity that comes out short or extra, and provisional work — including a TNB substation building.
+    </p>
+
+    <section class="cmp-picker" aria-label="Contracts to compare">
+      <div class="cmp-picker__head">
+        <div>
+          <h2>Contracts to compare</h2>
+          <p>Tick the forms to show. The tables and the PDF use this selection.</p>
+        </div>
+        <div class="cmp-actions">
+          <button type="button" class="btn btn--secondary" id="btn-contracts-all">All</button>
+          <button type="button" class="btn btn--secondary" id="btn-contracts-building">Building only</button>
+          <button type="button" class="btn btn--secondary" id="btn-contracts-engineer">Engineer only</button>
+          <button type="button" class="btn btn--primary" id="btn-print-pdf">Print PDF</button>
+        </div>
+      </div>
+      <div id="cmp-groups"></div>
+    </section>
+
+    <div class="ref-source">
+      <strong>Editions compared:</strong>
+      PAM Contract 2018 (With Quantities and Without Quantities);
+      PWD Form 203A (Rev. 1/2010) and PWD Form 203 (Rev. 2007);
+      IEM Form of Contract for Civil Engineering Works (July 2024) and IEM Form for Mechanical and Electrical Engineering Works (3rd Ed., January 2017);
+      FIDIC Red, Yellow, and Silver Books (2nd Ed., 2017).
+      Particular conditions and the BQ preamble can change a general condition. Read the signed form.
+    </div>
+
+    <div class="ref-callout ref-callout--warn">
+      BEM (Lembaga Jurutera Malaysia) registers Professional Engineers and publishes the consultancy scale of fees. It does not publish an employer–contractor works contract. When a PE administers the works, use the IEM civil form or the IEM M&amp;E form. Those two columns are the engineer-side comparison.
+    </div>
+
+    <div class="ref-callout">
+      “Short” means the work required by the contract documents measures less than the quantity written in the BQ. “Extra” means it measures more. That is a document mismatch. It is a different event from the contractor wasting material, and from the architect or SO changing the design.
+    </div>
+
+    <ul class="ref-steps" id="ref-principles" style="list-style:disc;"></ul>
+
+    <section class="ref-section">
+      <h2 class="ref-section__title">How to read a quantity difference</h2>
+      <div id="ref-notes"></div>
+    </section>
+
+    <div class="ref-toolbar">
+      <label class="ref-search">
+        <span class="label">Search comparison</span>
+        <input type="search" id="ref-search" placeholder="e.g. provisional, TNB, firm, remeasure, PC sum…" autocomplete="off" />
+      </label>
+    </div>
+
+    <nav class="ref-toc" id="ref-toc" aria-label="Table of contents"></nav>
+
+    <div id="ref-content"></div>
+
+    <p class="footer-note">Working guide for site and QS use. Not a legal opinion. &copy; Azri July 2026</p>
+  </main>
+
+  <script src="../../utilities/cable-tools/vendor/jspdf.umd.min.js"></script>
+  <script src="../../utilities/cable-tools/vendor/jspdf.plugin.autotable.min.js"></script>
+  <script src="contract-data.js"></script>
+  <script src="reference.js"></script>
+</body>
+</html>
