@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Motor Start & System PF — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <script src="../../js/theme.js"></script>
+  <!-- Tailwind CSS (tool UI kept as in sample) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Chart.js & Annotation Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#172033',
+              950: '#0b1120',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Keep Tailwind tool surface even when app theme is dark / desert sand */
+    body.motor-pf-page {
+      background: #f1f5f9 !important;
+      color: #1e293b !important;
+      font-family: Inter, system-ui, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    body.motor-pf-page .app-header {
+      margin-bottom: 0;
+      border-radius: 0;
+    }
+    body.motor-pf-page .motor-pf-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    @media print {
+      .no-print,
+      .app-header {
+        display: none !important;
+      }
+      body.motor-pf-page {
+        background: #ffffff !important;
+      }
+      .shadow-sm, .shadow {
+        box-shadow: none !important;
+        border: 1px solid #e2e8f0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="motor-pf-page bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <header class="app-header no-print">
+    <a class="back-link" href="../../index.html">← Home</a>
+    <h1>⚡ Motor Start &amp; System PF</h1>
+  </header>
+
+  <!-- Tool toolbar (presets / export) -->
+  <div class="motor-pf-toolbar bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <p class="text-xs text-slate-400 md:max-w-md">
+        3-phase transient inrush, reactive power (kvar) &amp; PF dynamic simulation.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button id="presetZeroBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Preset: Zero Base Load (25 kW)
+        </button>
+        <button id="presetLoadedBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Preset: Loaded Busbar (200 kW + 25 kW)
+        </button>
+        <button id="exportCsvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Export CSV
+        </button>
+        <button id="printBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Print
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastMessage">Action completed.</span>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT SIDEBAR: INPUT PARAMETERS -->
+      <aside class="lg:col-span-4 space-y-5">
+        
+        <!-- Card 1: Existing System / Busbar -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+              1. Existing System (Base Load)
+            </h2>
+            <span class="text-xs font-mono text-slate-400">3Ø AC</span>
+          </div>
+
+          <div class="space-y-4">
+            <!-- System Voltage -->
+            <div>
+              <label for="sysVoltage" class="block text-xs font-medium text-slate-600 mb-1">System Line Voltage (V<sub>L-L</sub>)</label>
+              <div class="flex gap-2">
+                <input id="sysVoltage" type="number" min="110" max="33000" step="1" value="415"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                <div class="flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 shrink-0">
+                  <button type="button" data-volt="400" class="volt-quick px-2 py-1 text-xs font-mono rounded-lg hover:bg-white text-slate-600">400V</button>
+                  <button type="button" data-volt="415" class="volt-quick px-2 py-1 text-xs font-mono rounded-lg bg-white shadow-sm font-semibold text-blue-600">415V</button>
+                  <button type="button" data-volt="480" class="volt-quick px-2 py-1 text-xs font-mono rounded-lg hover:bg-white text-slate-600">480V</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Base Active Power -->
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label for="baseKw" class="text-xs font-medium text-slate-600">Base Active Load (P<sub>sys</sub>)</label>
+                <span class="text-xs font-mono text-slate-400">0 = No-load bus</span>
+              </div>
+              <div class="relative">
+                <input id="baseKw" type="number" min="0" max="50000" step="1" value="200"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-12 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">kW</span>
+              </div>
+            </div>
+
+            <!-- Base Power Factor & Type -->
+            <div class="grid grid-cols-12 gap-2.5">
+              <div class="col-span-7">
+                <label for="basePf" class="block text-xs font-medium text-slate-600 mb-1">Base Power Factor</label>
+                <input id="basePf" type="number" min="0.10" max="1.00" step="0.01" value="0.92"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="col-span-5">
+                <label for="basePfType" class="block text-xs font-medium text-slate-600 mb-1">PF Nature</label>
+                <select id="basePfType"
+                  class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="lagging" selected>Lagging (Ind)</option>
+                  <option value="leading">Leading (Cap)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Incoming Motor Specifications -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              2. Induction Motor Parameters
+            </h2>
+            <span class="text-xs font-mono text-slate-400">Nameplate</span>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Motor Rated Output Power -->
+            <div>
+              <label for="motorKw" class="block text-xs font-medium text-slate-600 mb-1">Rated Mechanical Output (P<sub>out</sub>)</label>
+              <div class="relative">
+                <input id="motorKw" type="number" min="0.5" max="10000" step="0.5" value="25"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-12 text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">kW</span>
+              </div>
+            </div>
+
+            <!-- Efficiency & Full-Load Running PF -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="motorEff" class="block text-xs font-medium text-slate-600 mb-1">Full-Load Eff. (&eta;)</label>
+                <div class="relative">
+                  <input id="motorEff" type="number" min="50" max="99.5" step="0.5" value="91.0"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">%</span>
+                </div>
+              </div>
+              <div>
+                <label for="motorPf" class="block text-xs font-medium text-slate-600 mb-1">Full-Load PF</label>
+                <input id="motorPf" type="number" min="0.30" max="0.99" step="0.01" value="0.85"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <!-- Mechanical Load Factor after start -->
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label for="motorLoadPct" class="text-xs font-medium text-slate-600">Post-Start Mechanical Load</label>
+                <span id="motorLoadValLabel" class="text-xs font-mono font-semibold text-blue-600">100%</span>
+              </div>
+              <input id="motorLoadPct" type="range" min="15" max="115" step="5" value="100" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+                <span>Unloaded (15%)</span>
+                <span>Partial (50%)</span>
+                <span>Full Load (100%)</span>
+              </div>
+            </div>
+
+            <!-- Locked Rotor Current Multiplier & Starting PF -->
+            <div class="grid grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+              <div>
+                <label for="lrcMult" class="block text-xs font-medium text-slate-600 mb-1">LRC / FLC Ratio</label>
+                <div class="relative">
+                  <input id="lrcMult" type="number" min="2.0" max="12.0" step="0.1" value="6.0"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 pr-8 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">&times;</span>
+                </div>
+              </div>
+              <div>
+                <label for="startPf" class="block text-xs font-medium text-slate-600 mb-1">Locked-Rotor PF</label>
+                <input id="startPf" type="number" min="0.05" max="0.70" step="0.01" value="0.25"
+                  class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 3: Motor Starting Method -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              3. Starting Method &amp; Ramp
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-4" id="starterMethodGroup">
+            <button type="button" data-method="dol" class="starter-btn text-left p-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition">
+              <div class="text-xs font-bold text-slate-900">Direct-On-Line</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">100% V &bull; 1.0&times; LRC</div>
+            </button>
+            <button type="button" data-method="stardelta" class="starter-btn text-left p-3 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition">
+              <div class="text-xs font-bold text-slate-900">Star-Delta (Y-&Delta;)</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">58% V &bull; 1/3 I<sub>LRC</sub></div>
+            </button>
+            <button type="button" data-method="softstarter" class="starter-btn text-left p-3 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition">
+              <div class="text-xs font-bold text-slate-900">Soft Starter</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">V-Ramp &bull; ~3.2&times; FLC</div>
+            </button>
+            <button type="button" data-method="vfd" class="starter-btn text-left p-3 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition">
+              <div class="text-xs font-bold text-slate-900">VFD / Inverter</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">V/f Ramp &bull; ~1.25&times; FLC</div>
+            </button>
+          </div>
+
+          <!-- Method Engineering Note -->
+          <div id="methodNoteBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 mb-4 leading-relaxed">
+            <strong>Direct-On-Line (DOL):</strong> Applies full line voltage immediately. Produces highest starting torque and shortest run-up time, but draws full locked-rotor inrush current and reactive power.
+          </div>
+
+          <!-- Acceleration Time Slider -->
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label for="accelTime" class="text-xs font-medium text-slate-600">Acceleration / Ramp Duration</label>
+              <span id="accelTimeLabel" class="text-xs font-mono font-semibold text-blue-600">2.0 s</span>
+            </div>
+            <input id="accelTime" type="range" min="0.5" max="15.0" step="0.5" value="2.0" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
+              <span>0.5 s (Fast)</span>
+              <span>7.5 s</span>
+              <span>15.0 s (Heavy Inertia)</span>
+            </div>
+          </div>
+
+          <!-- Target PF for Capacitor Bank Calculation -->
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+            <label for="targetPf" class="text-xs font-medium text-slate-600">Target PF (Cap. Sizing)</label>
+            <input id="targetPf" type="number" min="0.85" max="1.00" step="0.01" value="0.95"
+              class="w-24 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-mono text-right focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </section>
+
+      </aside>
+
+      <!-- RIGHT MAIN AREA: KPI CARDS, CHARTS & ENGINEERING BREAKDOWN -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- TOP KPI SUMMARY GRID -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- KPI 1: Pre-Start Base PF -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+            <div class="text-xs font-medium text-slate-500 flex items-center justify-between">
+              <span>Pre-Start System PF</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">t &lt; 1.0s</span>
+            </div>
+            <div id="kpiBasePf" class="text-2xl font-bold font-mono text-slate-900 mt-2">0.920</div>
+            <div id="kpiBaseSub" class="text-xs text-slate-500 mt-1 font-mono">200.0 kW | 302.3 A</div>
+          </div>
+
+          <!-- KPI 2: Minimum PF During Start -->
+          <div class="bg-white rounded-2xl shadow-sm border border-amber-200/90 p-4 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-16 h-16 bg-amber-500/5 rounded-bl-full"></div>
+            <div class="text-xs font-medium text-amber-800 flex items-center justify-between">
+              <span>Min. PF During Start</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Worst Dip</span>
+            </div>
+            <div id="kpiMinPf" class="text-2xl font-bold font-mono text-amber-600 mt-2">0.698</div>
+            <div id="kpiMinPfSub" class="text-xs text-slate-500 mt-1 font-mono">Drop: -0.222 PF</div>
+          </div>
+
+          <!-- KPI 3: Peak Starting Current -->
+          <div class="bg-white rounded-2xl shadow-sm border border-rose-200/90 p-4 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-16 h-16 bg-rose-500/5 rounded-bl-full"></div>
+            <div class="text-xs font-medium text-rose-800 flex items-center justify-between">
+              <span>Peak System Current</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800">Inrush Peak</span>
+            </div>
+            <div id="kpiPeakCurrent" class="text-2xl font-bold font-mono text-rose-600 mt-2">536.2 A</div>
+            <div id="kpiPeakCurrentSub" class="text-xs text-slate-500 mt-1 font-mono">Motor: 269.7 A (6.0&times;)</div>
+          </div>
+
+          <!-- KPI 4: Settled Steady-State PF -->
+          <div class="bg-white rounded-2xl shadow-sm border border-emerald-200/90 p-4 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-16 h-16 bg-emerald-500/5 rounded-bl-full"></div>
+            <div class="text-xs font-medium text-emerald-800 flex items-center justify-between">
+              <span>Settled Steady-State PF</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">Running</span>
+            </div>
+            <div id="kpiFinalPf" class="text-2xl font-bold font-mono text-emerald-600 mt-2">0.912</div>
+            <div id="kpiFinalSub" class="text-xs text-slate-500 mt-1 font-mono">227.5 kW | 346.9 A</div>
+          </div>
+        </div>
+
+        <!-- PRIMARY CHART: SYSTEM CURRENT & POWER FACTOR OVER TIME -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Starting Current (A) &amp; System Power Factor Over Time</h3>
+              <p class="text-xs text-slate-500">Motor start initiated at <span class="font-mono font-semibold text-slate-700">t = 1.0 s</span> &bull; Hover over curve for instantaneous telemetry</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1.5 text-slate-600">
+                <span class="w-3 h-0.5 bg-rose-600 inline-block"></span> System Current (A)
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-600">
+                <span class="w-3 h-0.5 bg-amber-500 border-b border-dashed inline-block"></span> Motor Current (A)
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-600">
+                <span class="w-3 h-0.5 bg-blue-600 inline-block"></span> System PF
+              </span>
+            </div>
+          </div>
+
+          <div class="relative w-full h-80 sm:h-96">
+            <canvas id="currentPfChart"></canvas>
+          </div>
+        </section>
+
+        <!-- SECONDARY CHART: ACTIVE (kW), REACTIVE (kvar), APPARENT POWER (kVA) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Power Triangle Dynamics: kW, kvar &amp; kVA</h3>
+              <p class="text-xs text-slate-500">Reactive surge (kvar) drives the transient power factor dip during rotor acceleration</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1.5 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Active (kW)
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500 inline-block"></span> Reactive (kvar)
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-sm bg-slate-700 inline-block"></span> Apparent (kVA)
+              </span>
+            </div>
+          </div>
+
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="powerChart"></canvas>
+          </div>
+        </section>
+
+        <!-- DETAILED ENGINEERING COMPARISON TABLE & CAPACITOR SIZING -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Operating State Summary Table</h3>
+              <p class="text-xs text-slate-500">Steady-state vs. worst-case starting transient values</p>
+            </div>
+            <div id="capCorrectionBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900">
+              <span class="font-medium">Capacitor Bank for <span id="targetPfDisplay">0.95</span> PF:</span>
+              <span id="capKvarValue" class="font-mono font-bold text-blue-700">27.5 kvar</span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-4">Operating Stage</th>
+                  <th class="py-3 px-4 text-right">Active Power (kW)</th>
+                  <th class="py-3 px-4 text-right">Reactive Power (kvar)</th>
+                  <th class="py-3 px-4 text-right">Apparent Power (kVA)</th>
+                  <th class="py-3 px-4 text-right">Line Current (A)</th>
+                  <th class="py-3 px-4 text-right">Power Factor</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs sm:text-sm font-mono">
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-4 font-sans font-medium text-slate-800">1. Existing System (Pre-Start)</td>
+                  <td id="tblBaseKw" class="py-3 px-4 text-right text-slate-700">200.0</td>
+                  <td id="tblBaseKvar" class="py-3 px-4 text-right text-slate-700">85.2</td>
+                  <td id="tblBaseKva" class="py-3 px-4 text-right text-slate-700">217.4</td>
+                  <td id="tblBaseAmp" class="py-3 px-4 text-right text-slate-700">302.3</td>
+                  <td id="tblBasePf" class="py-3 px-4 text-right font-semibold text-slate-800">0.920 lag</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-4 font-sans font-medium text-slate-800">2. Motor Only (Locked-Rotor / Peak Start)</td>
+                  <td id="tblMotStartKw" class="py-3 px-4 text-right text-slate-700">48.5</td>
+                  <td id="tblMotStartKvar" class="py-3 px-4 text-right text-slate-700">187.8</td>
+                  <td id="tblMotStartKva" class="py-3 px-4 text-right text-slate-700">193.9</td>
+                  <td id="tblMotStartAmp" class="py-3 px-4 text-right text-amber-700 font-semibold">269.7</td>
+                  <td id="tblMotStartPf" class="py-3 px-4 text-right text-amber-700 font-semibold">0.250 lag</td>
+                </tr>
+                <tr class="bg-rose-50/40 hover:bg-rose-50/70">
+                  <td class="py-3 px-4 font-sans font-semibold text-rose-900">3. Combined System (Peak Start Transient)</td>
+                  <td id="tblPeakKw" class="py-3 px-4 text-right text-rose-900">248.5</td>
+                  <td id="tblPeakKvar" class="py-3 px-4 text-right text-rose-900">273.0</td>
+                  <td id="tblPeakKva" class="py-3 px-4 text-right text-rose-900 font-semibold">369.1</td>
+                  <td id="tblPeakAmp" class="py-3 px-4 text-right text-rose-700 font-bold">513.5</td>
+                  <td id="tblPeakPf" class="py-3 px-4 text-right text-rose-700 font-bold">0.673 lag</td>
+                </tr>
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-4 font-sans font-medium text-slate-800">4. Motor Only (Running Steady-State)</td>
+                  <td id="tblMotRunKw" class="py-3 px-4 text-right text-slate-700">27.5</td>
+                  <td id="tblMotRunKvar" class="py-3 px-4 text-right text-slate-700">17.0</td>
+                  <td id="tblMotRunKva" class="py-3 px-4 text-right text-slate-700">32.3</td>
+                  <td id="tblMotRunAmp" class="py-3 px-4 text-right text-slate-700">45.0</td>
+                  <td id="tblMotRunPf" class="py-3 px-4 text-right font-semibold text-slate-800">0.850 lag</td>
+                </tr>
+                <tr class="bg-emerald-50/50 hover:bg-emerald-50/80">
+                  <td class="py-3 px-4 font-sans font-semibold text-emerald-950">5. Combined System (Settled Steady-State)</td>
+                  <td id="tblFinalKw" class="py-3 px-4 text-right text-emerald-950 font-semibold">227.5</td>
+                  <td id="tblFinalKvar" class="py-3 px-4 text-right text-emerald-950 font-semibold">102.2</td>
+                  <td id="tblFinalKva" class="py-3 px-4 text-right text-emerald-950 font-semibold">249.4</td>
+                  <td id="tblFinalAmp" class="py-3 px-4 text-right text-emerald-700 font-bold">346.9</td>
+                  <td id="tblFinalPf" class="py-3 px-4 text-right text-emerald-700 font-bold">0.912 lag</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-slate-400 border-t border-slate-200/70 mt-8">
+    3-Phase Balanced AC Power Vector Model: S = &radic;(P&sup2; + Q&sup2;), I = S / (&radic;3 &middot; V<sub>L-L</sub>), PF = P / S. Transient envelopes represent typical induction motor speed-torque-current curves.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // STATE & CONFIGURATION
+    // =========================================================================
+    const STARTER_INFO = {
+      dol: {
+        defaultAccel: 2.0,
+        note: '<strong>Direct-On-Line (DOL):</strong> Applies 100% line voltage at t = 1.0s. Generates full locked-rotor current (LRC) and maximum reactive power surge, accelerating rapidly until breakdown torque pulls the rotor to slip speed.'
+      },
+      stardelta: {
+        defaultAccel: 5.0,
+        note: '<strong>Star-Delta (Y-&Delta;):</strong> Starts in Star at 58% phase voltage, cutting starting current and kvar to 1/3 (33.3%) of DOL. Transitions to Delta at ~78% acceleration time, producing a brief open/closed-transition current spike before settling.'
+      },
+      softstarter: {
+        defaultAccel: 6.0,
+        note: '<strong>Soft Starter (Thyristor Voltage Ramp):</strong> Ramps motor terminal voltage smoothly from an initial pedestal (~45% V), capping peak inrush current around ~3.2&times; FLC with a controlled, shock-free current plateau.'
+      },
+      vfd: {
+        defaultAccel: 8.0,
+        note: '<strong>Variable Frequency Drive (VFD / Inverter):</strong> Ramps frequency and voltage proportionally (V/f). Maintains motor slip near rated value, limiting line current to ~1.25&times; FLC while preserving high input power factor (~0.96) throughout acceleration.'
+      }
+    };
+
+    let currentMethod = 'dol';
+    let currentPfChart = null;
+    let powerChart = null;
+    let lastSimulationSeries = [];
+
+    // =========================================================================
+    // DOM ELEMENT REFERENCES
+    // =========================================================================
+    const els = {
+      sysVoltage: document.getElementById('sysVoltage'),
+      baseKw: document.getElementById('baseKw'),
+      basePf: document.getElementById('basePf'),
+      basePfType: document.getElementById('basePfType'),
+      motorKw: document.getElementById('motorKw'),
+      motorEff: document.getElementById('motorEff'),
+      motorPf: document.getElementById('motorPf'),
+      motorLoadPct: document.getElementById('motorLoadPct'),
+      motorLoadValLabel: document.getElementById('motorLoadValLabel'),
+      lrcMult: document.getElementById('lrcMult'),
+      startPf: document.getElementById('startPf'),
+      accelTime: document.getElementById('accelTime'),
+      accelTimeLabel: document.getElementById('accelTimeLabel'),
+      targetPf: document.getElementById('targetPf'),
+      methodNoteBox: document.getElementById('methodNoteBox'),
+      // KPIs
+      kpiBasePf: document.getElementById('kpiBasePf'),
+      kpiBaseSub: document.getElementById('kpiBaseSub'),
+      kpiMinPf: document.getElementById('kpiMinPf'),
+      kpiMinPfSub: document.getElementById('kpiMinPfSub'),
+      kpiPeakCurrent: document.getElementById('kpiPeakCurrent'),
+      kpiPeakCurrentSub: document.getElementById('kpiPeakCurrentSub'),
+      kpiFinalPf: document.getElementById('kpiFinalPf'),
+      kpiFinalSub: document.getElementById('kpiFinalSub'),
+      // Table
+      tblBaseKw: document.getElementById('tblBaseKw'),
+      tblBaseKvar: document.getElementById('tblBaseKvar'),
+      tblBaseKva: document.getElementById('tblBaseKva'),
+      tblBaseAmp: document.getElementById('tblBaseAmp'),
+      tblBasePf: document.getElementById('tblBasePf'),
+      tblMotStartKw: document.getElementById('tblMotStartKw'),
+      tblMotStartKvar: document.getElementById('tblMotStartKvar'),
+      tblMotStartKva: document.getElementById('tblMotStartKva'),
+      tblMotStartAmp: document.getElementById('tblMotStartAmp'),
+      tblMotStartPf: document.getElementById('tblMotStartPf'),
+      tblPeakKw: document.getElementById('tblPeakKw'),
+      tblPeakKvar: document.getElementById('tblPeakKvar'),
+      tblPeakKva: document.getElementById('tblPeakKva'),
+      tblPeakAmp: document.getElementById('tblPeakAmp'),
+      tblPeakPf: document.getElementById('tblPeakPf'),
+      tblMotRunKw: document.getElementById('tblMotRunKw'),
+      tblMotRunKvar: document.getElementById('tblMotRunKvar'),
+      tblMotRunKva: document.getElementById('tblMotRunKva'),
+      tblMotRunAmp: document.getElementById('tblMotRunAmp'),
+      tblMotRunPf: document.getElementById('tblMotRunPf'),
+      tblFinalKw: document.getElementById('tblFinalKw'),
+      tblFinalKvar: document.getElementById('tblFinalKvar'),
+      tblFinalKva: document.getElementById('tblFinalKva'),
+      tblFinalAmp: document.getElementById('tblFinalAmp'),
+      tblFinalPf: document.getElementById('tblFinalPf'),
+      targetPfDisplay: document.getElementById('targetPfDisplay'),
+      capKvarValue: document.getElementById('capKvarValue'),
+      capCorrectionBadge: document.getElementById('capCorrectionBadge'),
+    };
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      msgEl.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3000);
+    }
+
+    function clamp(val, min, max) {
+      return Math.min(Math.max(val, min), max);
+    }
+
+    function formatPfLabel(pf, qTotal) {
+      if (Math.abs(qTotal) < 0.05) return '1.000 unity';
+      return `${pf.toFixed(3)} ${qTotal >= 0 ? 'lag' : 'lead'}`;
+    }
+
+    // Smooth S-curve / logistic interpolation for motor speed acceleration
+    function smoothStep(x) {
+      const t = clamp(x, 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    // =========================================================================
+    // CORE ELECTRICAL SIMULATION ENGINE
+    // =========================================================================
+    function runSimulation() {
+      // 1. Parse and sanitize inputs
+      const V = clamp(parseFloat(els.sysVoltage.value) || 415, 100, 50000);
+      const baseKw = Math.max(0, parseFloat(els.baseKw.value) || 0);
+      const basePfInput = clamp(parseFloat(els.basePf.value) || 1.0, 0.05, 1.0);
+      const basePfTypeVal = els.basePfType ? els.basePfType.value : 'lagging';
+      const baseSign = basePfTypeVal === 'leading' ? -1 : 1; // +Q is lagging (inductive)
+
+      const motorRatedKw = Math.max(0.1, parseFloat(els.motorKw.value) || 25);
+      const motorEffFull = clamp(parseFloat(els.motorEff.value) || 91, 40, 99.9) / 100;
+      const motorPfFull = clamp(parseFloat(els.motorPf.value) || 0.85, 0.2, 0.99);
+      const loadFactor = clamp(parseFloat(els.motorLoadPct.value) || 100, 10, 125) / 100;
+
+      const lrcMult = clamp(parseFloat(els.lrcMult.value) || 6.0, 1.2, 15.0);
+      const startPf = clamp(parseFloat(els.startPf.value) || 0.25, 0.05, 0.85);
+      const accelSec = clamp(parseFloat(els.accelTime.value) || 2.0, 0.5, 20.0);
+      const targetPf = clamp(parseFloat(els.targetPf.value) || 0.95, 0.80, 1.0);
+
+      // Update slider UI labels
+      els.motorLoadValLabel.textContent = `${Math.round(loadFactor * 100)}%`;
+      els.accelTimeLabel.textContent = `${accelSec.toFixed(1)} s`;
+
+      // 2. Existing Base System Phasors
+      const baseTheta = Math.acos(basePfInput);
+      const baseKvar = baseKw === 0 ? 0 : baseSign * baseKw * Math.tan(baseTheta);
+      const baseKva = Math.hypot(baseKw, baseKvar);
+      const baseCurrent = (baseKva * 1000) / (Math.sqrt(3) * V);
+      const basePfActual = baseKva > 0 ? baseKw / baseKva : 1.0;
+
+      // 3. Motor Full-Load & Operating Steady-State Phasors
+      // Full-load electrical input & FLC (used as reference for LRC multiplier)
+      const motorFullInputKw = motorRatedKw / motorEffFull;
+      const motorFullTheta = Math.acos(motorPfFull);
+      const motorFullKvar = motorFullInputKw * Math.tan(motorFullTheta);
+      const motorFullKva = Math.hypot(motorFullInputKw, motorFullKvar);
+      const motorFlc = (motorFullKva * 1000) / (Math.sqrt(3) * V);
+
+      // Actual running point based on mechanical load factor
+      // Magnetizing reactive power stays ~78% fixed + load-dependent leakage reactance
+      const effFactor = loadFactor < 0.5 ? 0.92 + 0.16 * loadFactor : 1.0;
+      const motorRunInputKw = (motorRatedKw * loadFactor) / (motorEffFull * effFactor);
+      const motorRunKvar = motorFullKvar * (0.76 + 0.24 * Math.pow(loadFactor, 1.6));
+      const motorRunKva = Math.hypot(motorRunInputKw, motorRunKvar);
+      const motorRunCurrent = (motorRunKva * 1000) / (Math.sqrt(3) * V);
+      const motorRunPf = motorRunInputKw / motorRunKva;
+
+      // VFD steady-state draws near-unity diode/AFE rectifier PF (~0.96)
+      const steadyMotorKw = motorRunInputKw;
+      const steadyMotorKvar = currentMethod === 'vfd'
+        ? steadyMotorKw * Math.tan(Math.acos(0.96))
+        : motorRunKvar;
+      const steadyMotorKva = Math.hypot(steadyMotorKw, steadyMotorKvar);
+      const steadyMotorCurrent = (steadyMotorKva * 1000) / (Math.sqrt(3) * V);
+      const steadyMotorPf = steadyMotorKw / steadyMotorKva;
+
+      // 4. Motor Direct Locked-Rotor Reference Values
+      const dolStartKva = motorFullKva * lrcMult;
+      const dolStartKw = dolStartKva * startPf;
+      const dolStartKvar = dolStartKva * Math.sin(Math.acos(startPf));
+
+      // 5. Time-Domain Simulation from t = 0.0s to t_end
+      const tStart = 1.0; // Motor energized at t = 1.0s
+      const settleTail = Math.max(1.5, accelSec * 0.35);
+      const tEnd = +(tStart + accelSec + settleTail).toFixed(2);
+      const numSteps = 180;
+      const dt = tEnd / numSteps;
+
+      const series = [];
+      let minSysPf = baseKva > 0 ? basePfActual : 1.0;
+      let minSysPfTime = 0;
+      let minSysPfQ = baseKvar;
+
+      let peakSysCurrent = baseCurrent;
+      let peakMotCurrent = 0;
+      let peakMotKw = 0;
+      let peakMotKvar = 0;
+      let peakMotKva = 0;
+      let peakMotPf = startPf;
+      let peakSysKw = baseKw;
+      let peakSysKvar = baseKvar;
+      let peakSysKva = baseKva;
+
+      for (let i = 0; i <= numSteps; i++) {
+        const t = +(i * dt).toFixed(3);
+        let motKw = 0;
+        let motKvar = 0;
+        let phaseLabel = 'Pre-Start';
+
+        if (t >= tStart) {
+          const elapsed = t - tStart;
+          const u = elapsed / accelSec; // normalized acceleration progress (0 -> 1+)
+
+          if (currentMethod === 'dol') {
+            if (u <= 1.0) {
+              phaseLabel = 'DOL Acceleration';
+              // Classic induction motor speed-current envelope: high plateau until ~75% speed, then rapid drop near breakdown torque
+              const speedProgress = Math.pow(u, 1.35);
+              const inrushWeight = 1 - Math.pow(speedProgress, 3.2);
+              // Slight breakdown current bump around u = 0.78 before collapsing to running current
+              const breakdownBump = 0.08 * Math.exp(-Math.pow((u - 0.78) / 0.11, 2));
+              const w = clamp(inrushWeight + breakdownBump, 0, 1.05);
+
+              motKw = steadyMotorKw + (dolStartKw - steadyMotorKw) * w;
+              motKvar = steadyMotorKvar + (dolStartKvar - steadyMotorKvar) * w;
+            } else {
+              phaseLabel = 'Steady-State';
+              const decay = Math.exp(-(elapsed - accelSec) * 6);
+              motKw = steadyMotorKw + (dolStartKw - steadyMotorKw) * 0.02 * decay;
+              motKvar = steadyMotorKvar + (dolStartKvar - steadyMotorKvar) * 0.02 * decay;
+            }
+          } else if (currentMethod === 'stardelta') {
+            const changeoverU = 0.78;
+            if (u < changeoverU) {
+              phaseLabel = 'Star (Y) Stage';
+              // In Star: line current & kVA = 1/3 of DOL
+              const starStartKw = dolStartKw / 3;
+              const starStartKvar = dolStartKvar / 3;
+              const starEndKw = Math.max(steadyMotorKw * 0.85, starStartKw * 0.55);
+              const starEndKvar = Math.max(steadyMotorKvar * 0.85, starStartKvar * 0.45);
+              const subU = smoothStep(u / changeoverU);
+
+              motKw = starStartKw + (starEndKw - starStartKw) * subU;
+              motKvar = starStartKvar + (starEndKvar - starStartKvar) * subU;
+            } else if (u <= 1.0) {
+              phaseLabel = 'Delta (\u0394) Transition';
+              // Changeover transient spike (~65% of DOL inrush decaying rapidly into Delta steady-state)
+              const deltaProgress = (u - changeoverU) / (1.0 - changeoverU);
+              const spike = Math.exp(-deltaProgress * 4.5);
+              const transPeakKw = dolStartKw * 0.62;
+              const transPeakKvar = dolStartKvar * 0.62;
+
+              motKw = steadyMotorKw + (transPeakKw - steadyMotorKw) * spike;
+              motKvar = steadyMotorKvar + (transPeakKvar - steadyMotorKvar) * spike;
+            } else {
+              phaseLabel = 'Steady-State';
+              motKw = steadyMotorKw;
+              motKvar = steadyMotorKvar;
+            }
+          } else if (currentMethod === 'softstarter') {
+            // Soft starter limits peak current to ~3.2x FLC (or 65% of LRC if LRC is small)
+            const softCapMult = Math.min(lrcMult * 0.85, Math.max(2.6, lrcMult * 0.53));
+            const softKvaCap = motorFullKva * softCapMult;
+            const softPf = Math.min(0.45, startPf + 0.08);
+            const softPeakKw = softKvaCap * softPf;
+            const softPeakKvar = softKvaCap * Math.sin(Math.acos(softPf));
+
+            if (u <= 1.0) {
+              phaseLabel = 'Soft-Start Ramp';
+              // Ramps up over first 20% of time, holds current-limited plateau until 82%, then tapers smoothly
+              let envelope = 1.0;
+              if (u < 0.18) {
+                envelope = 0.45 + 0.55 * smoothStep(u / 0.18);
+              } else if (u > 0.80) {
+                envelope = 1.0 - smoothStep((u - 0.80) / 0.20);
+              }
+              motKw = steadyMotorKw + (softPeakKw - steadyMotorKw) * envelope;
+              motKvar = steadyMotorKvar + (softPeakKvar - steadyMotorKvar) * envelope;
+            } else {
+              phaseLabel = 'Bypass Contactor (Steady)';
+              motKw = steadyMotorKw;
+              motKvar = steadyMotorKvar;
+            }
+          } else if (currentMethod === 'vfd') {
+            // VFD V/f ramp: linear active power build-up with controlled ~1.25x FLC torque current and ~0.95 input PF
+            if (u <= 1.0) {
+              phaseLabel = 'VFD V/f Ramp';
+              const ramp = smoothStep(u);
+              const accelTorqueBoost = 1.22 * Math.sin(Math.PI * Math.min(u, 1));
+              motKw = steadyMotorKw * (0.15 + 0.85 * ramp) + motorFullInputKw * 0.18 * accelTorqueBoost;
+              const vfdInstPf = 0.94 + 0.02 * ramp;
+              motKvar = motKw * Math.tan(Math.acos(vfdInstPf));
+            } else {
+              phaseLabel = 'Steady-State (VFD)';
+              motKw = steadyMotorKw;
+              motKvar = steadyMotorKvar;
+            }
+          }
+        }
+
+        const motKva = Math.hypot(motKw, motKvar);
+        const motCurrent = (motKva * 1000) / (Math.sqrt(3) * V);
+        const motPf = motKva > 0.001 ? motKw / motKva : 1.0;
+
+        const sysKw = baseKw + motKw;
+        const sysKvar = baseKvar + motKvar;
+        const sysKva = Math.hypot(sysKw, sysKvar);
+        const sysCurrent = (sysKva * 1000) / (Math.sqrt(3) * V);
+        const sysPf = sysKva > 0.001 ? sysKw / sysKva : 1.0;
+
+        // Track worst-case starting transient metrics (for t >= tStart)
+        if (t >= tStart) {
+          if (sysPf < minSysPf) {
+            minSysPf = sysPf;
+            minSysPfTime = t;
+            minSysPfQ = sysKvar;
+          }
+          if (sysCurrent > peakSysCurrent) {
+            peakSysCurrent = sysCurrent;
+            peakSysKw = sysKw;
+            peakSysKvar = sysKvar;
+            peakSysKva = sysKva;
+          }
+          if (motCurrent > peakMotCurrent) {
+            peakMotCurrent = motCurrent;
+            peakMotKw = motKw;
+            peakMotKvar = motKvar;
+            peakMotKva = motKva;
+            peakMotPf = motPf;
+          }
+        }
+
+        series.push({
+          t,
+          phaseLabel,
+          motKw,
+          motKvar,
+          motKva,
+          motCurrent,
+          motPf,
+          sysKw,
+          sysKvar,
+          sysKva,
+          sysCurrent,
+          sysPf
+        });
+      }
+
+      lastSimulationSeries = series;
+
+      // 6. Final Combined Steady-State Phasors
+      const finalKw = baseKw + steadyMotorKw;
+      const finalKvar = baseKvar + steadyMotorKvar;
+      const finalKva = Math.hypot(finalKw, finalKvar);
+      const finalCurrent = (finalKva * 1000) / (Math.sqrt(3) * V);
+      const finalPf = finalKva > 0.001 ? finalKw / finalKva : 1.0;
+
+      // 7. Required Capacitor Bank to correct final lagging PF to targetPf
+      let reqCapKvar = 0;
+      if (finalKvar > 0 && finalPf < targetPf) {
+        const thetaCurrent = Math.acos(finalPf);
+        const thetaTarget = Math.acos(targetPf);
+        reqCapKvar = finalKw * (Math.tan(thetaCurrent) - Math.tan(thetaTarget));
+      }
+
+      // 8. Update KPI Cards
+      els.kpiBasePf.textContent = baseKva > 0 ? basePfActual.toFixed(3) : '1.000 (Idle)';
+      els.kpiBaseSub.textContent = `${baseKw.toFixed(1)} kW | ${baseCurrent.toFixed(1)} A`;
+
+      els.kpiMinPf.textContent = minSysPf.toFixed(3);
+      const pfDelta = minSysPf - (baseKva > 0 ? basePfActual : 1.0);
+      els.kpiMinPfSub.textContent = `Shift: ${pfDelta >= 0 ? '+' : ''}${pfDelta.toFixed(3)} at t=${minSysPfTime.toFixed(2)}s`;
+
+      els.kpiPeakCurrent.textContent = `${peakSysCurrent.toFixed(1)} A`;
+      const effectiveMult = motorFlc > 0 ? (peakMotCurrent / motorFlc) : 0;
+      els.kpiPeakCurrentSub.textContent = `Motor: ${peakMotCurrent.toFixed(1)} A (${effectiveMult.toFixed(2)}× FLC)`;
+
+      els.kpiFinalPf.textContent = finalPf.toFixed(3);
+      els.kpiFinalSub.textContent = `${finalKw.toFixed(1)} kW | ${finalCurrent.toFixed(1)} A`;
+
+      // 9. Update Summary Breakdown Table
+      els.tblBaseKw.textContent = baseKw.toFixed(1);
+      els.tblBaseKvar.textContent = baseKvar.toFixed(1);
+      els.tblBaseKva.textContent = baseKva.toFixed(1);
+      els.tblBaseAmp.textContent = baseCurrent.toFixed(1);
+      els.tblBasePf.textContent = baseKva > 0 ? formatPfLabel(basePfActual, baseKvar) : '1.000 (No Load)';
+
+      els.tblMotStartKw.textContent = peakMotKw.toFixed(1);
+      els.tblMotStartKvar.textContent = peakMotKvar.toFixed(1);
+      els.tblMotStartKva.textContent = peakMotKva.toFixed(1);
+      els.tblMotStartAmp.textContent = peakMotCurrent.toFixed(1);
+      els.tblMotStartPf.textContent = formatPfLabel(peakMotPf, peakMotKvar);
+
+      els.tblPeakKw.textContent = peakSysKw.toFixed(1);
+      els.tblPeakKvar.textContent = peakSysKvar.toFixed(1);
+      els.tblPeakKva.textContent = peakSysKva.toFixed(1);
+      els.tblPeakAmp.textContent = peakSysCurrent.toFixed(1);
+      els.tblPeakPf.textContent = formatPfLabel(minSysPf, minSysPfQ);
+
+      els.tblMotRunKw.textContent = steadyMotorKw.toFixed(1);
+      els.tblMotRunKvar.textContent = steadyMotorKvar.toFixed(1);
+      els.tblMotRunKva.textContent = steadyMotorKva.toFixed(1);
+      els.tblMotRunAmp.textContent = steadyMotorCurrent.toFixed(1);
+      els.tblMotRunPf.textContent = formatPfLabel(steadyMotorPf, steadyMotorKvar);
+
+      els.tblFinalKw.textContent = finalKw.toFixed(1);
+      els.tblFinalKvar.textContent = finalKvar.toFixed(1);
+      els.tblFinalKva.textContent = finalKva.toFixed(1);
+      els.tblFinalAmp.textContent = finalCurrent.toFixed(1);
+      els.tblFinalPf.textContent = formatPfLabel(finalPf, finalKvar);
+
+      els.targetPfDisplay.textContent = targetPf.toFixed(2);
+      if (reqCapKvar > 0.05) {
+        els.capKvarValue.textContent = `${reqCapKvar.toFixed(1)} kvar`;
+        els.capCorrectionBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900';
+      } else {
+        els.capKvarValue.textContent = '0.0 kvar (Target Met)';
+        els.capCorrectionBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900';
+      }
+
+      // 10. Render / Update Charts
+      updateCharts(series, tStart, accelSec);
+    }
+
+    // =========================================================================
+    // CHART.JS RENDERING & ANNOTATIONS
+    // =========================================================================
+    function updateCharts(series, tStart, accelSec) {
+      const labels = series.map(pt => pt.t.toFixed(2));
+      const sysCurrentData = series.map(pt => +pt.sysCurrent.toFixed(2));
+      const motCurrentData = series.map(pt => +pt.motCurrent.toFixed(2));
+      const sysPfData = series.map(pt => +pt.sysPf.toFixed(4));
+
+      const sysKwData = series.map(pt => +pt.sysKw.toFixed(2));
+      const sysKvarData = series.map(pt => +pt.sysKvar.toFixed(2));
+      const sysKvaData = series.map(pt => +pt.sysKva.toFixed(2));
+
+      // Find nearest label indices for annotations
+      const findIdxForTime = (targetT) => {
+        let bestIdx = 0;
+        let minDiff = Infinity;
+        series.forEach((pt, idx) => {
+          const diff = Math.abs(pt.t - targetT);
+          if (diff < minDiff) {
+            minDiff = diff;
+            bestIdx = idx;
+          }
+        });
+        return bestIdx;
+      };
+
+      const startIdx = findIdxForTime(tStart);
+      const settledIdx = findIdxForTime(tStart + accelSec);
+      const changeoverIdx = findIdxForTime(tStart + accelSec * 0.78);
+
+      const annotations = {
+        startLine: {
+          type: 'line',
+          xMin: startIdx,
+          xMax: startIdx,
+          borderColor: 'rgba(225, 29, 72, 0.65)',
+          borderWidth: 1.5,
+          borderDash: [4, 4],
+          label: {
+            display: true,
+            content: 'Motor Start (1.0s)',
+            position: 'start',
+            backgroundColor: 'rgba(225, 29, 72, 0.9)',
+            color: '#fff',
+            font: { size: 10, family: 'Inter', weight: '600' },
+            padding: 4,
+            borderRadius: 4
+          }
+        },
+        settledLine: {
+          type: 'line',
+          xMin: settledIdx,
+          xMax: settledIdx,
+          borderColor: 'rgba(16, 185, 129, 0.7)',
+          borderWidth: 1.5,
+          borderDash: [4, 4],
+          label: {
+            display: true,
+            content: 'Steady-State',
+            position: 'start',
+            backgroundColor: 'rgba(5, 150, 105, 0.9)',
+            color: '#fff',
+            font: { size: 10, family: 'Inter', weight: '600' },
+            padding: 4,
+            borderRadius: 4
+          }
+        }
+      };
+
+      if (currentMethod === 'stardelta') {
+        annotations.changeoverLine = {
+          type: 'line',
+          xMin: changeoverIdx,
+          xMax: changeoverIdx,
+          borderColor: 'rgba(217, 119, 6, 0.75)',
+          borderWidth: 1.5,
+          borderDash: [3, 3],
+          label: {
+            display: true,
+            content: 'Y → Δ Switch',
+            position: 'center',
+            backgroundColor: 'rgba(217, 119, 6, 0.9)',
+            color: '#fff',
+            font: { size: 10, family: 'Inter', weight: '600' },
+            padding: 4,
+            borderRadius: 4
+          }
+        };
+      }
+
+      // 1. Primary Dual-Axis Chart (Current & Power Factor)
+      const ctx1 = document.getElementById('currentPfChart').getContext('2d');
+      if (currentPfChart) {
+        currentPfChart.data.labels = labels;
+        currentPfChart.data.datasets[0].data = sysCurrentData;
+        currentPfChart.data.datasets[1].data = motCurrentData;
+        currentPfChart.data.datasets[2].data = sysPfData;
+        currentPfChart.options.plugins.annotation.annotations = annotations;
+        currentPfChart.update('none');
+      } else {
+        currentPfChart = new Chart(ctx1, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Total System Current (A)',
+                data: sysCurrentData,
+                borderColor: '#e11d48',
+                backgroundColor: 'rgba(225, 29, 72, 0.08)',
+                borderWidth: 2.5,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.2,
+                yAxisID: 'yCurrent',
+                fill: true
+              },
+              {
+                label: 'Motor Current (A)',
+                data: motCurrentData,
+                borderColor: '#f59e0b',
+                borderWidth: 1.75,
+                borderDash: [5, 4],
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.2,
+                yAxisID: 'yCurrent',
+                fill: false
+              },
+              {
+                label: 'System Power Factor (PF)',
+                data: sysPfData,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.06)',
+                borderWidth: 2.5,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.2,
+                yAxisID: 'yPf',
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+              mode: 'index',
+              intersect: false
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                titleFont: { family: 'JetBrains Mono', size: 12 },
+                bodyFont: { family: 'JetBrains Mono', size: 11 },
+                padding: 10,
+                cornerRadius: 8,
+                callbacks: {
+                  title: (items) => {
+                    const idx = items[0].dataIndex;
+                    const pt = lastSimulationSeries[idx];
+                    return `Time: ${pt.t.toFixed(2)}s [${pt.phaseLabel}]`;
+                  },
+                  label: (ctx) => {
+                    if (ctx.datasetIndex === 2) {
+                      return ` System PF: ${ctx.parsed.y.toFixed(3)}`;
+                    }
+                    return ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} A`;
+                  }
+                }
+              },
+              annotation: {
+                annotations
+              }
+            },
+            scales: {
+              x: {
+                title: {
+                  display: true,
+                  text: 'Time (seconds)',
+                  font: { size: 11, weight: '600', family: 'Inter' },
+                  color: '#64748b'
+                },
+                ticks: {
+                  maxTicksLimit: 12,
+                  font: { family: 'JetBrains Mono', size: 10 },
+                  color: '#64748b',
+                  callback: function(value) {
+                    return `${parseFloat(this.getLabelForValue(value)).toFixed(1)}s`;
+                  }
+                },
+                grid: { color: 'rgba(226, 232, 240, 0.6)' }
+              },
+              yCurrent: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Line Current (Amperes)',
+                  font: { size: 11, weight: '600', family: 'Inter' },
+                  color: '#be123c'
+                },
+                ticks: {
+                  font: { family: 'JetBrains Mono', size: 10 },
+                  color: '#64748b'
+                },
+                grid: { color: 'rgba(226, 232, 240, 0.6)' }
+              },
+              yPf: {
+                type: 'linear',
+                position: 'right',
+                min: 0,
+                max: 1.05,
+                title: {
+                  display: true,
+                  text: 'System Power Factor (cos φ)',
+                  font: { size: 11, weight: '600', family: 'Inter' },
+                  color: '#1d4ed8'
+                },
+                ticks: {
+                  stepSize: 0.2,
+                  font: { family: 'JetBrains Mono', size: 10 },
+                  color: '#1d4ed8',
+                  callback: (v) => (v <= 1.0 ? v.toFixed(1) : '')
+                },
+                grid: { drawOnChartArea: false }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Secondary Power Chart (kW, kvar, kVA)
+      const ctx2 = document.getElementById('powerChart').getContext('2d');
+      if (powerChart) {
+        powerChart.data.labels = labels;
+        powerChart.data.datasets[0].data = sysKwData;
+        powerChart.data.datasets[1].data = sysKvarData;
+        powerChart.data.datasets[2].data = sysKvaData;
+        powerChart.update('none');
+      } else {
+        powerChart = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Total Active Power (kW)',
+                data: sysKwData,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.2,
+                fill: true
+              },
+              {
+                label: 'Total Reactive Power (kvar)',
+                data: sysKvarData,
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.2,
+                fill: true
+              },
+              {
+                label: 'Total Apparent Power (kVA)',
+                data: sysKvaData,
+                borderColor: '#334155',
+                borderWidth: 2,
+                borderDash: [4, 3],
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.2,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+              mode: 'index',
+              intersect: false
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                titleFont: { family: 'JetBrains Mono', size: 12 },
+                bodyFont: { family: 'JetBrains Mono', size: 11 },
+                padding: 10,
+                cornerRadius: 8,
+                callbacks: {
+                  title: (items) => `Time: ${parseFloat(items[0].label).toFixed(2)}s`,
+                  label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                title: {
+                  display: true,
+                  text: 'Time (seconds)',
+                  font: { size: 11, weight: '600', family: 'Inter' },
+                  color: '#64748b'
+                },
+                ticks: {
+                  maxTicksLimit: 12,
+                  font: { family: 'JetBrains Mono', size: 10 },
+                  color: '#64748b',
+                  callback: function(value) {
+                    return `${parseFloat(this.getLabelForValue(value)).toFixed(1)}s`;
+                  }
+                },
+                grid: { color: 'rgba(226, 232, 240, 0.6)' }
+              },
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Power (kW / kvar / kVA)',
+                  font: { size: 11, weight: '600', family: 'Inter' },
+                  color: '#475569'
+                },
+                ticks: {
+                  font: { family: 'JetBrains Mono', size: 10 },
+                  color: '#64748b'
+                },
+                grid: { color: 'rgba(226, 232, 240, 0.6)' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & UI INTERACTIONS
+    // =========================================================================
+    function selectStarterMethod(method, updateDefaultDuration = true) {
+      currentMethod = method;
+      document.querySelectorAll('.starter-btn').forEach(btn => {
+        const isSelected = btn.dataset.method === method;
+        btn.className = isSelected
+          ? 'starter-btn text-left p-3 rounded-xl border-2 border-blue-600 bg-blue-50/70 transition'
+          : 'starter-btn text-left p-3 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition';
+      });
+
+      const info = STARTER_INFO[method];
+      els.methodNoteBox.innerHTML = info.note;
+      if (updateDefaultDuration) {
+        els.accelTime.value = info.defaultAccel;
+      }
+      runSimulation();
+    }
+
+    document.querySelectorAll('.starter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectStarterMethod(btn.dataset.method, true);
+      });
+    });
+
+    // Quick Voltage Buttons
+    document.querySelectorAll('.volt-quick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        els.sysVoltage.value = btn.dataset.volt;
+        document.querySelectorAll('.volt-quick').forEach(b => {
+          b.className = b === btn
+            ? 'volt-quick px-2 py-1 text-xs font-mono rounded-lg bg-white shadow-sm font-semibold text-blue-600'
+            : 'volt-quick px-2 py-1 text-xs font-mono rounded-lg hover:bg-white text-slate-600';
+        });
+        runSimulation();
+      });
+    });
+
+    // Live recalculation on any input change
+    [
+      els.sysVoltage,
+      els.baseKw,
+      els.basePf,
+      els.basePfType,
+      els.motorKw,
+      els.motorEff,
+      els.motorPf,
+      els.motorLoadPct,
+      els.lrcMult,
+      els.startPf,
+      els.accelTime,
+      els.targetPf
+    ].forEach(input => {
+      input.addEventListener('input', runSimulation);
+      input.addEventListener('change', runSimulation);
+    });
+
+    // Preset 1: Zero Base Load (25 kW Motor)
+    document.getElementById('presetZeroBtn').addEventListener('click', () => {
+      els.baseKw.value = 0;
+      els.basePf.value = 1.00;
+      els.basePfType.value = 'lagging';
+      els.motorKw.value = 25;
+      els.motorEff.value = 91.0;
+      els.motorPf.value = 0.85;
+      els.motorLoadPct.value = 100;
+      els.lrcMult.value = 6.0;
+      els.startPf.value = 0.25;
+      selectStarterMethod('dol', true);
+      showToast('Loaded Preset: Zero Base Load (0 kW) + 25 kW Motor');
+    });
+
+    // Preset 2: Loaded Busbar (200 kW + 25 kW Motor)
+    document.getElementById('presetLoadedBtn').addEventListener('click', () => {
+      els.baseKw.value = 200;
+      els.basePf.value = 0.92;
+      els.basePfType.value = 'lagging';
+      els.motorKw.value = 25;
+      els.motorEff.value = 91.0;
+      els.motorPf.value = 0.85;
+      els.motorLoadPct.value = 100;
+      els.lrcMult.value = 6.0;
+      els.startPf.value = 0.25;
+      selectStarterMethod('dol', true);
+      showToast('Loaded Preset: 200 kW Base System (0.92 PF) + 25 kW Motor');
+    });
+
+    // CSV Export
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      if (!lastSimulationSeries.length) return;
+      const headers = [
+        'Time_s',
+        'Phase',
+        'Motor_kW',
+        'Motor_kvar',
+        'Motor_kVA',
+        'Motor_Current_A',
+        'Motor_PF',
+        'System_kW',
+        'System_kvar',
+        'System_kVA',
+        'System_Current_A',
+        'System_PF'
+      ];
+      const rows = lastSimulationSeries.map(pt => [
+        pt.t.toFixed(3),
+        `"${pt.phaseLabel}"`,
+        pt.motKw.toFixed(2),
+        pt.motKvar.toFixed(2),
+        pt.motKva.toFixed(2),
+        pt.motCurrent.toFixed(2),
+        pt.motPf.toFixed(4),
+        pt.sysKw.toFixed(2),
+        pt.sysKvar.toFixed(2),
+        pt.sysKva.toFixed(2),
+        pt.sysCurrent.toFixed(2),
+        pt.sysPf.toFixed(4)
+      ].join(','));
+
+      const csvContent = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `motor_start_pf_simulation_${currentMethod}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Simulation time-series exported to CSV.');
+    });
+
+    // Print Report
+    document.getElementById('printBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Initial run on load
+    window.addEventListener('load', () => {
+      runSimulation();
+    });
+  </script>
+</body>
+</html>

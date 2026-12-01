@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPS Converter — WebApp Utility</title>
+  <link rel="stylesheet" href="../../css/theme.css?v=20261116" />
+  <link rel="stylesheet" href="gps-converter.css" />
+  <script src="../../js/theme.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a class="back-link" href="../../index.html">← All utilities</a>
+    <h1>🧭 GPS Converter</h1>
+  </header>
+
+  <main class="container container--wide">
+    <p class="page-subtitle" style="margin-bottom: 1rem;">
+      Convert latitude / longitude between decimal degrees, DMS, and decimal minutes — live, with one-click copy.
+    </p>
+
+    <div class="ref-callout" style="margin-bottom: 1.25rem;">
+      Paste a pair like <code>3.160000, 101.686667</code> or
+      <code>3° 09' 36.0" N, 101° 41' 12.0" E</code>. Works fully offline on GitHub Pages.
+    </div>
+
+    <section class="gps-paste">
+      <label class="label" for="paste-pair">Paste pair</label>
+      <div class="gps-paste__row">
+        <input
+          id="paste-pair"
+          type="text"
+          placeholder="lat, lon — decimal or DMS/DDM…"
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <button type="button" class="btn btn--primary" id="btn-apply-paste">Apply</button>
+        <button type="button" class="btn btn--secondary" id="btn-clear">Clear</button>
+      </div>
+      <p class="gps-error" id="paste-error" aria-live="polite"></p>
+    </section>
+
+    <div class="gps-grid">
+      <!-- Decimal -->
+      <section class="gps-panel" aria-labelledby="dec-title">
+        <h2 class="gps-panel__title" id="dec-title">
+          Decimal degrees
+          <span>signed · N+/S− · E+/W−</span>
+        </h2>
+
+        <div class="gps-row">
+          <label for="dec-lat">Latitude</label>
+          <div class="gps-fields">
+            <input id="dec-lat" class="gps-wide" type="number" step="any" inputmode="decimal" placeholder="3.160000" />
+          </div>
+        </div>
+        <div class="gps-row">
+          <label for="dec-lon">Longitude</label>
+          <div class="gps-fields">
+            <input id="dec-lon" class="gps-wide" type="number" step="any" inputmode="decimal" placeholder="101.686667" />
+          </div>
+        </div>
+
+        <div class="gps-preview is-empty" id="dec-preview">Pair preview…</div>
+        <div class="gps-actions">
+          <button type="button" class="btn btn--copy" data-copy="dec-pair">Copy pair</button>
+          <button type="button" class="btn btn--secondary" data-copy="dec-lat">Copy lat</button>
+          <button type="button" class="btn btn--secondary" data-copy="dec-lon">Copy lon</button>
+        </div>
+      </section>
+
+      <!-- DMS -->
+      <section class="gps-panel" aria-labelledby="dms-title">
+        <h2 class="gps-panel__title" id="dms-title">
+          DMS
+          <span>degrees · minutes · seconds</span>
+        </h2>
+
+        <div class="gps-row">
+          <label>Latitude</label>
+          <div class="gps-fields">
+            <input id="dms-lat-deg" type="number" min="0" max="90" step="1" inputmode="numeric" placeholder="3" />
+            <span class="gps-unit">°</span>
+            <input id="dms-lat-min" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="9" />
+            <span class="gps-unit">′</span>
+            <input id="dms-lat-sec" class="gps-wide" type="number" min="0" max="59.999" step="any" inputmode="decimal" placeholder="36.0" />
+            <span class="gps-unit">″</span>
+            <select id="dms-lat-hemi" aria-label="Latitude hemisphere">
+              <option value="N">N</option>
+              <option value="S">S</option>
+            </select>
+          </div>
+        </div>
+        <div class="gps-row">
+          <label>Longitude</label>
+          <div class="gps-fields">
+            <input id="dms-lon-deg" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="101" />
+            <span class="gps-unit">°</span>
+            <input id="dms-lon-min" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="41" />
+            <span class="gps-unit">′</span>
+            <input id="dms-lon-sec" class="gps-wide" type="number" min="0" max="59.999" step="any" inputmode="decimal" placeholder="12.0" />
+            <span class="gps-unit">″</span>
+            <select id="dms-lon-hemi" aria-label="Longitude hemisphere">
+              <option value="E">E</option>
+              <option value="W">W</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="gps-preview is-empty" id="dms-preview">Pair preview…</div>
+        <div class="gps-actions">
+          <button type="button" class="btn btn--copy" data-copy="dms-pair">Copy pair</button>
+          <button type="button" class="btn btn--secondary" data-copy="dms-lat">Copy lat</button>
+          <button type="button" class="btn btn--secondary" data-copy="dms-lon">Copy lon</button>
+        </div>
+      </section>
+
+      <!-- DDM -->
+      <section class="gps-panel" aria-labelledby="ddm-title">
+        <h2 class="gps-panel__title" id="ddm-title">
+          Decimal minutes
+          <span>degrees · minutes.mmm</span>
+        </h2>
+
+        <div class="gps-row">
+          <label>Latitude</label>
+          <div class="gps-fields">
+            <input id="ddm-lat-deg" type="number" min="0" max="90" step="1" inputmode="numeric" placeholder="3" />
+            <span class="gps-unit">°</span>
+            <input id="ddm-lat-min" class="gps-wide" type="number" min="0" max="59.999" step="any" inputmode="decimal" placeholder="9.600" />
+            <span class="gps-unit">′</span>
+            <select id="ddm-lat-hemi" aria-label="Latitude hemisphere">
+              <option value="N">N</option>
+              <option value="S">S</option>
+            </select>
+          </div>
+        </div>
+        <div class="gps-row">
+          <label>Longitude</label>
+          <div class="gps-fields">
+            <input id="ddm-lon-deg" type="number" min="0" max="180" step="1" inputmode="numeric" placeholder="101" />
+            <span class="gps-unit">°</span>
+            <input id="ddm-lon-min" class="gps-wide" type="number" min="0" max="59.999" step="any" inputmode="decimal" placeholder="41.200" />
+            <span class="gps-unit">′</span>
+            <select id="ddm-lon-hemi" aria-label="Longitude hemisphere">
+              <option value="E">E</option>
+              <option value="W">W</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="gps-preview is-empty" id="ddm-preview">Pair preview…</div>
+        <div class="gps-actions">
+          <button type="button" class="btn btn--copy" data-copy="ddm-pair">Copy pair</button>
+          <button type="button" class="btn btn--secondary" data-copy="ddm-lat">Copy lat</button>
+          <button type="button" class="btn btn--secondary" data-copy="ddm-lon">Copy lon</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="footer-note">&copy; Azri July 2026</p>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="gps-converter.js"></script>
+  <script>
+    (function () {
+      var G = window.GpsConverter;
+      var DEC_PLACES = 6;
+      var SEC_PLACES = 1;
+      var MIN_PLACES = 3;
+      var updating = false;
+      var state = { lat: null, lon: null };
+
+      var el = {
+        paste: document.getElementById('paste-pair'),
+        pasteError: document.getElementById('paste-error'),
+        btnApply: document.getElementById('btn-apply-paste'),
+        btnClear: document.getElementById('btn-clear'),
+        toast: document.getElementById('toast'),
+        decLat: document.getElementById('dec-lat'),
+        decLon: document.getElementById('dec-lon'),
+        decPreview: document.getElementById('dec-preview'),
+        dmsLatDeg: document.getElementById('dms-lat-deg'),
+        dmsLatMin: document.getElementById('dms-lat-min'),
+        dmsLatSec: document.getElementById('dms-lat-sec'),
+        dmsLatHemi: document.getElementById('dms-lat-hemi'),
+        dmsLonDeg: document.getElementById('dms-lon-deg'),
+        dmsLonMin: document.getElementById('dms-lon-min'),
+        dmsLonSec: document.getElementById('dms-lon-sec'),
+        dmsLonHemi: document.getElementById('dms-lon-hemi'),
+        dmsPreview: document.getElementById('dms-preview'),
+        ddmLatDeg: document.getElementById('ddm-lat-deg'),
+        ddmLatMin: document.getElementById('ddm-lat-min'),
+        ddmLatHemi: document.getElementById('ddm-lat-hemi'),
+        ddmLonDeg: document.getElementById('ddm-lon-deg'),
+        ddmLonMin: document.getElementById('ddm-lon-min'),
+        ddmLonHemi: document.getElementById('ddm-lon-hemi'),
+        ddmPreview: document.getElementById('ddm-preview'),
+      };
+
+      function showToast(msg, isError) {
+        el.toast.textContent = msg;
+        el.toast.classList.toggle('toast--error', !!isError);
+        el.toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () {
+          el.toast.classList.remove('show');
+        }, 1600);
+      }
+
+      function setPreview(node, text, bad) {
+        if (!text) {
+          node.textContent = 'Pair preview…';
+          node.classList.add('is-empty');
+          node.classList.remove('is-bad');
+          return;
+        }
+        node.textContent = text;
+        node.classList.remove('is-empty');
+        node.classList.toggle('is-bad', !!bad);
+      }
+
+      function hemiSign(hemi, pos) {
+        return hemi === pos ? 1 : -1;
+      }
+
+      function fillFromState(skip) {
+        updating = true;
+        var lat = state.lat;
+        var lon = state.lon;
+        var ok = G.isValidLat(lat) && G.isValidLon(lon);
+
+        if (skip !== 'dec') {
+          el.decLat.value = G.isValidLat(lat) ? G.formatDecimal(lat, DEC_PLACES) : '';
+          el.decLon.value = G.isValidLon(lon) ? G.formatDecimal(lon, DEC_PLACES) : '';
+        }
+
+        if (skip !== 'dms' && G.isValidLat(lat)) {
+          var cl = G.toComponents(lat);
+          el.dmsLatDeg.value = cl.deg;
+          el.dmsLatMin.value = cl.min;
+          el.dmsLatSec.value = G.round(cl.sec, SEC_PLACES).toFixed(SEC_PLACES);
+          el.dmsLatHemi.value = cl.sign < 0 ? 'S' : 'N';
+        } else if (skip !== 'dms' && lat == null) {
+          el.dmsLatDeg.value = el.dmsLatMin.value = el.dmsLatSec.value = '';
+        }
+
+        if (skip !== 'dms' && G.isValidLon(lon)) {
+          var co = G.toComponents(lon);
+          el.dmsLonDeg.value = co.deg;
+          el.dmsLonMin.value = co.min;
+          el.dmsLonSec.value = G.round(co.sec, SEC_PLACES).toFixed(SEC_PLACES);
+          el.dmsLonHemi.value = co.sign < 0 ? 'W' : 'E';
+        } else if (skip !== 'dms' && lon == null) {
+          el.dmsLonDeg.value = el.dmsLonMin.value = el.dmsLonSec.value = '';
+        }
+
+        if (skip !== 'ddm' && G.isValidLat(lat)) {
+          var dl = G.toComponents(lat);
+          el.ddmLatDeg.value = dl.deg;
+          el.ddmLatMin.value = G.round(dl.minFloat, MIN_PLACES).toFixed(MIN_PLACES);
+          el.ddmLatHemi.value = dl.sign < 0 ? 'S' : 'N';
+        } else if (skip !== 'ddm' && lat == null) {
+          el.ddmLatDeg.value = el.ddmLatMin.value = '';
+        }
+
+        if (skip !== 'ddm' && G.isValidLon(lon)) {
+          var dlo = G.toComponents(lon);
+          el.ddmLonDeg.value = dlo.deg;
+          el.ddmLonMin.value = G.round(dlo.minFloat, MIN_PLACES).toFixed(MIN_PLACES);
+          el.ddmLonHemi.value = dlo.sign < 0 ? 'W' : 'E';
+        } else if (skip !== 'ddm' && lon == null) {
+          el.ddmLonDeg.value = el.ddmLonMin.value = '';
+        }
+
+        setPreview(
+          el.decPreview,
+          ok ? G.formatPairDecimal(lat, lon, DEC_PLACES) : '',
+          !ok && (lat != null || lon != null)
+        );
+        setPreview(
+          el.dmsPreview,
+          ok ? G.formatPairDms(lat, lon, SEC_PLACES) : '',
+          !ok && (lat != null || lon != null)
+        );
+        setPreview(
+          el.ddmPreview,
+          ok ? G.formatPairDdm(lat, lon, MIN_PLACES) : '',
+          !ok && (lat != null || lon != null)
+        );
+
+        updating = false;
+      }
+
+      function readDecimal() {
+        var latRaw = el.decLat.value.trim();
+        var lonRaw = el.decLon.value.trim();
+        state.lat = latRaw === '' ? null : Number(latRaw);
+        state.lon = lonRaw === '' ? null : Number(lonRaw);
+        if (state.lat != null && !G.isValidLat(state.lat)) state.lat = NaN;
+        if (state.lon != null && !G.isValidLon(state.lon)) state.lon = NaN;
+        fillFromState('dec');
+      }
+
+      function readDms() {
+        var latEmpty =
+          !el.dmsLatDeg.value && !el.dmsLatMin.value && !el.dmsLatSec.value;
+        var lonEmpty =
+          !el.dmsLonDeg.value && !el.dmsLonMin.value && !el.dmsLonSec.value;
+        state.lat = latEmpty
+          ? null
+          : G.fromDms(
+              el.dmsLatDeg.value,
+              el.dmsLatMin.value,
+              el.dmsLatSec.value,
+              hemiSign(el.dmsLatHemi.value, 'N')
+            );
+        state.lon = lonEmpty
+          ? null
+          : G.fromDms(
+              el.dmsLonDeg.value,
+              el.dmsLonMin.value,
+              el.dmsLonSec.value,
+              hemiSign(el.dmsLonHemi.value, 'E')
+            );
+        if (state.lat != null && !G.isValidLat(state.lat)) state.lat = NaN;
+        if (state.lon != null && !G.isValidLon(state.lon)) state.lon = NaN;
+        fillFromState('dms');
+      }
+
+      function readDdm() {
+        var latEmpty = !el.ddmLatDeg.value && !el.ddmLatMin.value;
+        var lonEmpty = !el.ddmLonDeg.value && !el.ddmLonMin.value;
+        state.lat = latEmpty
+          ? null
+          : G.fromDdm(
+              el.ddmLatDeg.value,
+              el.ddmLatMin.value,
+              hemiSign(el.ddmLatHemi.value, 'N')
+            );
+        state.lon = lonEmpty
+          ? null
+          : G.fromDdm(
+              el.ddmLonDeg.value,
+              el.ddmLonMin.value,
+              hemiSign(el.ddmLonHemi.value, 'E')
+            );
+        if (state.lat != null && !G.isValidLat(state.lat)) state.lat = NaN;
+        if (state.lon != null && !G.isValidLon(state.lon)) state.lon = NaN;
+        fillFromState('ddm');
+      }
+
+      function applyPaste() {
+        el.pasteError.textContent = '';
+        var pair = G.parsePair(el.paste.value);
+        if (!pair) {
+          el.pasteError.textContent =
+            'Could not parse. Try 3.16, 101.68 or 3° 09\' 36" N, 101° 41\' 12" E';
+          return;
+        }
+        state.lat = pair.lat;
+        state.lon = pair.lon;
+        fillFromState(null);
+        showToast('Applied');
+      }
+
+      function clearAll() {
+        state.lat = state.lon = null;
+        el.paste.value = '';
+        el.pasteError.textContent = '';
+        el.dmsLatHemi.value = 'N';
+        el.dmsLonHemi.value = 'E';
+        el.ddmLatHemi.value = 'N';
+        el.ddmLonHemi.value = 'E';
+        fillFromState(null);
+      }
+
+      function copyText(text, btn) {
+        if (!text) {
+          showToast('Nothing to copy', true);
+          return;
+        }
+        function done() {
+          if (btn) {
+            btn.classList.add('copied');
+            var prev = btn.textContent;
+            btn.textContent = 'Copied';
+            setTimeout(function () {
+              btn.classList.remove('copied');
+              btn.textContent = prev;
+            }, 1200);
+          }
+          showToast('Copied');
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            fallbackCopy(text, done);
+          });
+        } else {
+          fallbackCopy(text, done);
+        }
+      }
+
+      function fallbackCopy(text, done) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          done();
+        } catch (e) {
+          showToast('Copy failed', true);
+        }
+        document.body.removeChild(ta);
+      }
+
+      function copyValue(kind) {
+        var lat = state.lat;
+        var lon = state.lon;
+        var ok = G.isValidLat(lat) && G.isValidLon(lon);
+        var map = {
+          'dec-pair': ok ? G.formatPairDecimal(lat, lon, DEC_PLACES) : '',
+          'dec-lat': G.isValidLat(lat) ? G.formatDecimal(lat, DEC_PLACES) : '',
+          'dec-lon': G.isValidLon(lon) ? G.formatDecimal(lon, DEC_PLACES) : '',
+          'dms-pair': ok ? G.formatPairDms(lat, lon, SEC_PLACES) : '',
+          'dms-lat': G.isValidLat(lat) ? G.formatDms(lat, 'N', 'S', SEC_PLACES) : '',
+          'dms-lon': G.isValidLon(lon) ? G.formatDms(lon, 'E', 'W', SEC_PLACES) : '',
+          'ddm-pair': ok ? G.formatPairDdm(lat, lon, MIN_PLACES) : '',
+          'ddm-lat': G.isValidLat(lat) ? G.formatDdm(lat, 'N', 'S', MIN_PLACES) : '',
+          'ddm-lon': G.isValidLon(lon) ? G.formatDdm(lon, 'E', 'W', MIN_PLACES) : '',
+        };
+        return map[kind] || '';
+      }
+
+      [
+        el.decLat, el.decLon
+      ].forEach(function (node) {
+        node.addEventListener('input', function () {
+          if (!updating) readDecimal();
+        });
+      });
+
+      [
+        el.dmsLatDeg, el.dmsLatMin, el.dmsLatSec, el.dmsLatHemi,
+        el.dmsLonDeg, el.dmsLonMin, el.dmsLonSec, el.dmsLonHemi
+      ].forEach(function (node) {
+        node.addEventListener('input', function () {
+          if (!updating) readDms();
+        });
+        node.addEventListener('change', function () {
+          if (!updating) readDms();
+        });
+      });
+
+      [
+        el.ddmLatDeg, el.ddmLatMin, el.ddmLatHemi,
+        el.ddmLonDeg, el.ddmLonMin, el.ddmLonHemi
+      ].forEach(function (node) {
+        node.addEventListener('input', function () {
+          if (!updating) readDdm();
+        });
+        node.addEventListener('change', function () {
+          if (!updating) readDdm();
+        });
+      });
+
+      el.btnApply.addEventListener('click', applyPaste);
+      el.btnClear.addEventListener('click', clearAll);
+      el.paste.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyPaste();
+        }
+      });
+
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          copyText(copyValue(btn.getAttribute('data-copy')), btn);
+        });
+      });
+
+      // Demo KLCC-ish default so first open shows the formats
+      state.lat = 3.16;
+      state.lon = 101.686667;
+      fillFromState(null);
+    })();
+  </script>
+</body>
+</html>

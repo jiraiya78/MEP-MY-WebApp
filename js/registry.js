@@ -75,6 +75,15 @@ const UTILITIES = [
     icon: '📨',
     type: 'utility',
   },
+  {
+    id: 'gps-converter',
+    name: 'GPS Converter',
+    description:
+      'Convert lat/long between decimal degrees, DMS, and decimal minutes — live conversion with one-click copy.',
+    path: 'utilities/gps-converter/index.html',
+    icon: '🧭',
+    type: 'utility',
+  },
 ];
 
 const DESIGN = [
@@ -139,6 +148,15 @@ const DESIGN = [
       'APFC bank sizing from kW and target PF — stepped cap ratios, required vs designed kVAr, PDF report.',
     path: 'utilities/power-factor-design/index.html',
     icon: '📐',
+    type: 'design',
+  },
+  {
+    id: 'motor-start-pf',
+    name: 'Motor Start & System PF',
+    description:
+      '3-phase motor start inrush and system PF transient simulation — charts, starter methods, CSV export.',
+    path: 'utilities/motor-start-pf/index.html',
+    icon: '⚡',
     type: 'design',
   },
 ];

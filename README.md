@@ -81,6 +81,7 @@ Geometry only (no auto scale). Open DXF in AutoCAD and scale / clean as needed.
 | Chat Trimmer | Remove WhatsApp export timestamps and names; keep message lines only. |
 | CAD JPEG → DXF | Printed CAD photo → vector preview + DXF (OpenCV helper + optional DeepSeek). |
 | Mail Merge Studio | Word `[TOKEN]` template + Excel → ZIP of DOCX or PDF (local .NET helper; Word for PDF). |
+| GPS Converter | Lat/long ↔ DMS ↔ decimal minutes, with paste pair and one-click copy (works on GitHub Pages). |
 
 ### Mail Merge Studio (local helper)
 
@@ -99,6 +100,7 @@ Geometry only (no auto scale). Open DXF in AutoCAD and scale / clean as needed.
 | LV Earthing Sizing | TNB transformer / genset earth conductor checks, PDF. |
 | Breaker–Cable Coordination | Breaker curve vs cable thermal withstand, PDF. |
 | Power Factor Correction | APFC bank sizing, PDF. |
+| Motor Start & System PF | Motor inrush / system PF transient sim (charts, CSV). |
 
 **Guidelines & reference**
 

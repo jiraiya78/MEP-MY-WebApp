@@ -21,7 +21,7 @@
           Size automatic capacitor bank (APFC) — required kVAr from load and target power factor.
         </p>
         <p class="ref-note" style="margin-bottom: 0;">
-          Q<sub>c</sub> = P × (tan φ<sub>1</sub> − tan φ<sub>2</sub>) · Step ratios for staged switching.
+          Q<sub>c</sub> = P × (tan φ<sub>1</sub> − tan φ<sub>2</sub>) · Motor kick-in analysed alone · Step ratios for staged switching.
         </p>
       </div>
       <button type="button" class="btn btn--primary" id="btn-export-pdf">Export PDF</button>
@@ -30,6 +30,10 @@
     <div class="pf-layout">
       <form class="pf-panel" id="pf-form" onsubmit="return false;">
         <div class="pf-panel__title">Load &amp; power factor</div>
+        <label class="pf-field">
+          <span class="label">Report title</span>
+          <input type="text" id="report-title" class="pf-input" value="Power Factor Correction Report" maxlength="80" />
+        </label>
         <label class="pf-field">
           <span class="label">Active load P (kW)</span>
           <input type="number" id="load-kw" class="pf-input" min="0" step="0.1" value="500" />
@@ -45,6 +49,29 @@
           <p class="pf-hint">Desired corrected power factor. e.g. 0.95 — do not exceed 1.0</p>
         </label>
         <p class="pf-formula">φ = arccos(PF) · Q = P × tan φ · Q<sub>c</sub> = P(tan φ<sub>1</sub> − tan φ<sub>2</sub>)</p>
+
+        <div class="pf-panel__title" style="margin-top: 1rem;">Motor kick-in (alone)</div>
+        <p class="pf-hint" style="margin-bottom: 0.65rem;">
+          Each motor is analysed by itself against kick-in / target PF — not added to plant load P.
+        </p>
+        <div class="pf-motor-grid">
+          <label class="pf-field">
+            <span class="label">Smallest motor (kW)</span>
+            <input type="number" id="motor-small-kw" class="pf-input" min="0" step="0.1" value="15" />
+          </label>
+          <label class="pf-field">
+            <span class="label">Smallest motor PF</span>
+            <input type="number" id="motor-small-pf" class="pf-input" min="0.01" max="1" step="0.01" value="0.80" />
+          </label>
+          <label class="pf-field">
+            <span class="label">Largest motor (kW)</span>
+            <input type="number" id="motor-large-kw" class="pf-input" min="0" step="0.1" value="75" />
+          </label>
+          <label class="pf-field">
+            <span class="label">Largest motor PF</span>
+            <input type="number" id="motor-large-pf" class="pf-input" min="0.01" max="1" step="0.01" value="0.80" />
+          </label>
+        </div>
 
         <div class="pf-panel__title" style="margin-top: 1rem;">Capacitor bank stepping</div>
         <p class="pf-hint" style="margin-bottom: 0.65rem;">Standard PFR controllers have <strong>6</strong> or <strong>12</strong> outputs — pick a preset or enter custom ratios.</p>
@@ -114,8 +141,19 @@
         </div>
 
         <div class="pf-panel pf-panel--analysis">
-          <div class="pf-panel__title">Analysis</div>
+          <div class="pf-panel__title">Bank sizing analysis</div>
           <ul class="pf-analysis" id="analysis-list"></ul>
+        </div>
+
+        <div class="pf-motor-cards" id="motor-cards">
+          <div class="pf-panel pf-motor-card" id="motor-card-small">
+            <div class="pf-panel__title">Smallest motor kick-in</div>
+            <div class="pf-motor-card__body" id="motor-small-body"></div>
+          </div>
+          <div class="pf-panel pf-motor-card" id="motor-card-large">
+            <div class="pf-panel__title">Largest motor kick-in</div>
+            <div class="pf-motor-card__body" id="motor-large-body"></div>
+          </div>
         </div>
       </section>
     </div>
@@ -125,6 +163,7 @@
 
   <script src="../lv-earthing-sizing/vendor/jspdf.umd.min.js"></script>
   <script src="pf-calc.js"></script>
+  <script src="pf-report-pdf.js"></script>
   <script src="pf-design.js"></script>
 </body>
 </html>

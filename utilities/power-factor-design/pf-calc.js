@@ -181,6 +181,217 @@
     return designedKvar > qBefore;
   }
 
+  /**
+   * Pick the smallest combination of enabled steps that reaches target PF
+   * without going leading. Falls back to best lagging / least overshoot.
+   */
+  function selectStepCombination(steps, kW, pfFrom, pfTarget) {
+    var enabled = [];
+    steps.forEach(function (s) {
+      if (s.enabled && s.kvar > 0) enabled.push(s);
+    });
+
+    var empty = {
+      steps: [],
+      stepNumbers: [],
+      appliedKvar: 0,
+      pfAfter: clampPf(pfFrom),
+      meetsTarget: clampPf(pfFrom) + 1e-9 >= clampPf(pfTarget),
+      leading: false,
+      requiredKvar: 0,
+    };
+
+    if (!kW || kW <= 0 || !Number.isFinite(pfFrom)) {
+      return Object.assign({}, empty, { pfAfter: NaN, meetsTarget: false });
+    }
+
+    var req = requiredKvar(kW, pfFrom, pfTarget);
+    empty.requiredKvar = req.valid ? req.kvar : 0;
+
+    if (clampPf(pfFrom) + 1e-9 >= clampPf(pfTarget)) {
+      return empty;
+    }
+
+    var qBefore = kW * tanFromPf(pfFrom);
+    var n = enabled.length;
+    var best = null;
+
+    function scoreCandidate(cand) {
+      // Lower is better
+      var pfGap = clampPf(pfTarget) - cand.pfAfter;
+      if (!cand.leading && cand.meetsTarget) {
+        return { tier: 0, kvar: cand.appliedKvar, steps: cand.steps.length, gap: 0 };
+      }
+      if (!cand.leading) {
+        return { tier: 1, kvar: cand.appliedKvar, steps: cand.steps.length, gap: Math.max(0, pfGap) };
+      }
+      return {
+        tier: 2,
+        kvar: cand.appliedKvar - qBefore,
+        steps: cand.steps.length,
+        gap: Math.abs(pfGap),
+      };
+    }
+
+    function better(a, b) {
+      var sa = scoreCandidate(a);
+      var sb = scoreCandidate(b);
+      if (sa.tier !== sb.tier) return sa.tier < sb.tier;
+      if (sa.tier === 0 || sa.tier === 2) {
+        if (Math.abs(sa.kvar - sb.kvar) > 0.05) return sa.kvar < sb.kvar;
+      } else if (Math.abs(sa.gap - sb.gap) > 1e-4) {
+        return sa.gap < sb.gap;
+      }
+      if (sa.steps !== sb.steps) return sa.steps < sb.steps;
+      return sa.kvar < sb.kvar;
+    }
+
+    var limit = 1 << n;
+    for (var mask = 0; mask < limit; mask++) {
+      var chosen = [];
+      var kvar = 0;
+      for (var i = 0; i < n; i++) {
+        if (mask & (1 << i)) {
+          chosen.push(enabled[i]);
+          kvar += enabled[i].kvar;
+        }
+      }
+      var pfAfter = achievablePf(kW, pfFrom, kvar);
+      var leading = kvar > qBefore + 1e-9;
+      var cand = {
+        steps: chosen,
+        stepNumbers: chosen.map(function (s) { return s.step; }),
+        appliedKvar: kvar,
+        pfAfter: pfAfter,
+        meetsTarget: Number.isFinite(pfAfter) && pfAfter + 1e-9 >= clampPf(pfTarget) && !leading,
+        leading: leading,
+        requiredKvar: empty.requiredKvar,
+      };
+      if (!best || better(cand, best)) best = cand;
+    }
+
+    return best || empty;
+  }
+
+  /**
+   * Motor-alone kick-in scenario (not combined with plant load P).
+   */
+  function analyzeMotorKickIn(label, motorKw, motorPf, pfKick, pfTarget, steps) {
+    var lines = [];
+    var kw = Number(motorKw);
+    var pf = clampPf(Number(motorPf));
+
+    if (!Number.isFinite(kw) || kw <= 0) {
+      return {
+        label: label,
+        valid: false,
+        motorKw: kw,
+        motorPf: pf,
+        belowThreshold: false,
+        selection: null,
+        lines: [label + ': enter motor kW greater than zero to analyse.'],
+      };
+    }
+    if (!Number.isFinite(pf)) {
+      return {
+        label: label,
+        valid: false,
+        motorKw: kw,
+        motorPf: pf,
+        belowThreshold: false,
+        selection: null,
+        lines: [label + ': motor PF must be between 0 and 1.'],
+      };
+    }
+
+    var qMotor = kw * tanFromPf(pf);
+    var below = pf + 1e-9 < clampPf(pfKick);
+    var selection = selectStepCombination(steps || [], kw, pf, pfTarget);
+
+    lines.push(
+      label + ': ' + formatNum(kw, 1) + ' kW at PF ' + formatPf(pf) +
+      ' draws ' + formatNum(qMotor, 1) + ' kVAr (motor alone).'
+    );
+
+    if (!below) {
+      lines.push(
+        'PF is at or above PFR kick-in (' + formatPf(pfKick) +
+        ') — controller should not step capacitors for this motor start.'
+      );
+      return {
+        label: label,
+        valid: true,
+        motorKw: kw,
+        motorPf: pf,
+        qMotor: qMotor,
+        belowThreshold: false,
+        selection: {
+          steps: [],
+          stepNumbers: [],
+          appliedKvar: 0,
+          pfAfter: pf,
+          meetsTarget: pf + 1e-9 >= clampPf(pfTarget),
+          leading: false,
+          requiredKvar: 0,
+        },
+        lines: lines,
+      };
+    }
+
+    lines.push(
+      'PF drops below kick-in threshold ' + formatPf(pfKick) +
+      ' — PFR should switch capacitors.'
+    );
+
+    var enabledCount = 0;
+    (steps || []).forEach(function (s) {
+      if (s.enabled && s.kvar > 0) enabledCount += 1;
+    });
+
+    if (!selection.stepNumbers.length) {
+      if (enabledCount === 0) {
+        lines.push(
+          'No enabled capacitor steps available. Required correction to reach target PF ' +
+          formatPf(pfTarget) + ': ' + formatNum(selection.requiredKvar, 1) + ' kVAr.'
+        );
+      } else {
+        lines.push(
+          'Required correction to reach target PF ' + formatPf(pfTarget) + ': ' +
+          formatNum(selection.requiredKvar, 1) + ' kVAr. Smallest enabled step would over-compensate ' +
+          '(leading PF) on this motor alone — no step recommended; consider a finer base kVAr or leave uncorrected for this start.'
+        );
+        lines.push(
+          'Resulting PF with no capacitance applied: ' + formatPf(selection.pfAfter) +
+          ' — does not meet target ' + formatPf(pfTarget) + '.'
+        );
+      }
+    } else {
+      lines.push(
+        'Selected steps: ' + selection.stepNumbers.join(' + ') +
+        ' (' + formatNum(selection.appliedKvar, 1) + ' kVAr applied). ' +
+        'Required for target: ' + formatNum(selection.requiredKvar, 1) + ' kVAr.'
+      );
+      lines.push(
+        'Resulting PF after applied capacitance: ' + formatPf(selection.pfAfter) +
+        (selection.leading ? ' (leading — capacitive surplus)' : '') +
+        (selection.meetsTarget
+          ? ' — meets target ' + formatPf(pfTarget) + '.'
+          : ' — does not fully meet target ' + formatPf(pfTarget) + '.')
+      );
+    }
+
+    return {
+      label: label,
+      valid: true,
+      motorKw: kw,
+      motorPf: pf,
+      qMotor: qMotor,
+      belowThreshold: true,
+      selection: selection,
+      lines: lines,
+    };
+  }
+
   function buildAnalysis(input) {
     var kW = input.kW;
     var pfKick = input.pfKick;
@@ -207,9 +418,38 @@
     var leading = isLeading(kW, pfKick, designed);
     var lines = [];
 
+    function withMotors(payload) {
+      var motorSmall = analyzeMotorKickIn(
+        'Smallest motor',
+        input.motorSmallKw,
+        input.motorSmallPf,
+        pfKick,
+        pfTarget,
+        steps
+      );
+      var motorLarge = analyzeMotorKickIn(
+        'Largest motor',
+        input.motorLargeKw,
+        input.motorLargePf,
+        pfKick,
+        pfTarget,
+        steps
+      );
+      payload.motorSmall = motorSmall;
+      payload.motorLarge = motorLarge;
+      if (
+        payload.status !== 'error' &&
+        ((motorSmall.valid && motorSmall.belowThreshold && motorSmall.selection && !motorSmall.selection.meetsTarget) ||
+          (motorLarge.valid && motorLarge.belowThreshold && motorLarge.selection && !motorLarge.selection.meetsTarget))
+      ) {
+        payload.status = 'warn';
+      }
+      return payload;
+    }
+
     if (!req.valid) {
       lines.push(req.reason);
-      return {
+      return withMotors({
         requiredKvar: NaN,
         designedKvar: designed,
         pfAchieved: pfAchieved,
@@ -217,12 +457,12 @@
         schemeLabel: scheme.label,
         lines: lines,
         status: 'error',
-      };
+      });
     }
 
     if (req.reason && req.kvar === 0) {
       lines.push(req.reason);
-      return {
+      return withMotors({
         requiredKvar: 0,
         designedKvar: designed,
         pfAchieved: pfKick,
@@ -232,7 +472,7 @@
         schemeLabel: scheme.label,
         lines: lines,
         status: 'ok',
-      };
+      });
     }
 
     var required = req.kvar;
@@ -278,7 +518,7 @@
     if (designed < required - 0.5) status = 'warn';
     if (leading || (pfAchieved < pfTarget - 0.005 && designed > 0 && !leading)) status = 'warn';
 
-    return {
+    return withMotors({
       requiredKvar: required,
       designedKvar: designed,
       pfAchieved: pfAchieved,
@@ -290,7 +530,7 @@
       schemeLabel: scheme.label,
       lines: lines,
       status: status,
-    };
+    });
   }
 
   function formatNum(n, dec) {
@@ -313,6 +553,8 @@
     buildSteps: buildSteps,
     totalDesignedKvar: totalDesignedKvar,
     achievablePf: achievablePf,
+    selectStepCombination: selectStepCombination,
+    analyzeMotorKickIn: analyzeMotorKickIn,
     buildAnalysis: buildAnalysis,
     formatNum: formatNum,
     formatPf: formatPf,

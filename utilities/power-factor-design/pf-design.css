@@ -247,3 +247,96 @@
   min-height: 40px;
   font-size: 0.85rem;
 }
+
+.pf-motor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem 0.75rem;
+}
+
+@media (max-width: 520px) {
+  .pf-motor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pf-motor-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 720px) {
+  .pf-motor-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pf-motor-card__body {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.pf-motor-kv {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.pf-motor-kv dt {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.pf-motor-kv dd {
+  margin: 0;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pf-motor-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  margin-bottom: 0.65rem;
+}
+
+.pf-motor-badge--ok {
+  background: var(--green-dim);
+  color: var(--green);
+}
+
+.pf-motor-badge--warn {
+  background: rgba(255, 184, 108, 0.12);
+  color: var(--orange);
+}
+
+.pf-motor-badge--bad {
+  background: rgba(255, 85, 85, 0.1);
+  color: var(--red);
+}
+
+.pf-motor-badge--muted {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.pf-motor-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pf-motor-notes li {
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+}
